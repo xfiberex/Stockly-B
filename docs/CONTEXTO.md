@@ -61,8 +61,12 @@ Medido el 2026-11-06 con `pnpm verify` en los dos repositorios, en la rama de la
 **Revisión de cambios del 2026-12-08** ([informe](auditoria/2026-12-08-pr/INFORME.md), veredicto
 *apto*): diff de `AUD-010`, `014`, `015`, `019` y `020` frente a `main~3`, rápida, solo estática,
 áreas 2, 5, 7 y 8. Sin Crítico ni Alto y ninguna tarea cerrada en falso; once hipótesis Medio o
-Bajo en su apartado 7. La más urgente de comprobar es la caché del cliente tras cerrar sesión
-(H-02); la que pide decisión, el alcance de `AUD-009` (en «Sin tarea» del ROADMAP). **Falso
+Bajo en su apartado 7. La caché del cliente tras cerrar sesión (H-02) **se confirmó en el navegador**
+el mismo día y fue `AUD-022`: el cierre de sesión solo borraba la clave `user`, y quien entraba
+después en la misma pestaña veía los importes del ADMIN. **Cerrada ese día:** cerrar sesión, iniciarla
+y la salida forzada vacían **toda** la caché (`qc.clear()`). Las claves de TanStack no llevan
+usuario, así que no conviene volver a limpiar solo `user`. La hipótesis que pide decisión es el alcance
+de `AUD-009` (en «Sin tarea» del ROADMAP). **Falso
 positivo verificado:** el asunto del correo de invitación interpola nombre y negocio sin escapar
 (`nodemailer.ts:196`), pero `nodemailer` 10 sustituye los saltos de línea de las cabeceras: no hay
 inyección. El `pnpm audit` del cierre abrió **`AUD-021`** (Tier 2): `pnpm verify` en rojo en los

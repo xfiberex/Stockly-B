@@ -186,15 +186,16 @@ esta tabla y la fila del índice; si no coinciden, manda el recuento:
 grep -c '^- \[ \] \*\*\[T' docs/ROADMAP.md    # abiertas: 0
 grep -c '^| T[0-9]-[0-9]* |' docs/ROADMAP.md  # cerradas: 139
 grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 0
-grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 21
+grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 22
 ```
 
 ---
 
 ## Tareas abiertas
 
-Ninguna. La última, `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
-repositorios), se abrió y se cerró el 2026-12-08. Las anteriores, `AUD-010`, `AUD-015`, `AUD-019`
+Ninguna. Las últimas, `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
+repositorios) y `AUD-022` (la caché del cliente enseñaba al siguiente usuario de la pestaña los
+importes del ADMIN), se abrieron y se cerraron el 2026-12-08. Antes, `AUD-010`, `AUD-015`, `AUD-019`
 y `AUD-020`, se cerraron el 2026-11-19.
 `AUD-009` y `AUD-010` salieron de la crítica del panel (2026-11-03 y 04); `AUD-011` a `AUD-019`, de
 la crítica de todas las pantallas del 2026-11-07 ([informe](auditoria/2026-11-07-critica/INFORME.md));
@@ -205,21 +206,21 @@ abre con su ficha, como dice «Una tarea nueva», más abajo.
 
 La revisión de cambios del 2026-12-08 (diff de esas cinco tareas, rápida, áreas 2, 5, 7 y 8;
 [informe](auditoria/2026-12-08-pr/INFORME.md)) dio veredicto *apto*: sin Crítico ni Alto y ninguna
-tarea cerrada en falso. Abrió solo `AUD-021`, del `pnpm audit` que se pidió aparte. Sus once
-hipótesis de severidad Media o Baja están en el apartado 7 del informe; la que pide una decisión
+tarea cerrada en falso. Abrió `AUD-021`, del `pnpm audit` que se pidió aparte, y `AUD-022`, su
+hipótesis H-02 confirmada después en el navegador. Las otras diez hipótesis de severidad Media o Baja están en el apartado 7 del informe; la que pide una decisión
 está en «Sin tarea».
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-022 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
+**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-023 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 1 | — |
 | 1 · Alto | 0 | 5 | — |
-| 2 · Medio | 0 | 4 | — |
+| 2 · Medio | 0 | 5 | — |
 | 3 · Bajo | 0 | 10 | — |
 | 4 · Propuestas | 0 | 1 | — |
-| **Total** | **0** | **21** | — |
+| **Total** | **0** | **22** | — |
 
 **Abiertas por área:** ninguna
 <!-- indice:fin -->
@@ -255,7 +256,7 @@ decisiones de producto o mediciones sin repetir, y por eso no tienen ficha.
 
 ## Tier 2 · Medio
 
-*Ninguna abierta.* `AUD-021` se abrió y se cerró el 2026-12-08.
+*Ninguna abierta.* `AUD-022` se abrió y se cerró el 2026-12-08.
 
 Las observaciones de severidad Medio de la auditoría del 2026-10-31 están en su [informe](auditoria/2026-10-31/INFORME.md), sin tarea.
 
@@ -527,3 +528,4 @@ etiqueta—; el estado activo de las categorías y la casilla «Mantener sesión
 | AUD-019 | Tier 3 · Diseño: pulido restante de la crítica del 2026-11-07 — Panel, Catálogo, Órdenes, Inventario, Administración, contraste y tipografía | 2026-11-19 | Cuatro tandas: **Panel y Catálogo** (2026-11-14: `/expiry` dice lotes; la ficha del escáner lleva a registrar un movimiento o escanear otro; el formulario de edición ya no mueve stock; filtros de Productos en la URL), **Órdenes** (2026-11-14, PC: número de compra correlativo con migración y contador; importes y confirmación en Sugerencias; «Subtotal» y enlace a la venta en la ficha de cliente; iconos de contacto; filtros de Ventas plegados), **Inventario** (2026-11-17: `VacioDeLista`; «Nuevo conteo» marca lo ocupado; escáner y «Tras la transferencia»; `GET /reports/expiring?expired=true` con `expiringCount`; pestañas y un primario en el conteo, a ciegas en las cifras) y **Administración y Tipografía** (2026-11-18: la 404 sin `<main>` anidado; zona horaria con búsqueda; el logo avisa; `pretty`/`balance` por regla en `index.css`). **Críticas de cierre (2026-11-19, dual-agent, en el PC), en dos tandas:** Panel, Catálogo y Órdenes, **29/40, los 11 puntos de la ficha resueltos**; Inventario, Administración y Tipografía, **30/40**, con dos P2 abiertos que se arreglaron en el acto: **el contraste de las cabeceras de tabla** (`text-foreground-muted` sobre `surface-muted`, 4,28:1 en claro: el token pasa de `#64748b` a `#5f6b7e`, 4,9:1 sobre esa superficie y 5,4 sobre blanco; `theme.test.ts` mide ahora el texto atenuado contra las tres superficies neutras, cuando antes solo lo medía contra la tarjeta) y, nuevo, **la lista de conteos decía «N con diferencia» de un conteo abierto**, contra el conteo a ciegas (solo en los cerrados, con test). También se arreglaron las dos regresiones P2 del móvil que vio la primera tanda —la ficha del escáner dejaba sus acciones a 1 056 px (ahora las dos del escaneo van fijas al pie del modal; con las cinco tapaba media pantalla, visto en el navegador) y las tablas de líneas de las órdenes escondían cantidad, precio y subtotal a 390 px (sin ancho mínimo en el móvil y con hueco entre columnas: 316 px en 316; la ficha de cliente oculta Fecha y Vendida a)— y el SKU partido por el guion en `/expiry`. Detector CLI limpio en los dos bloques. **Quedan, en «Sin tarea»:** Productos pide desplazamiento a 1280 px; Compras no se busca por número; Escape cierra «Nueva transferencia» con líneas; «$0.00 a coste» por coste desconocido en Caducidades. Instantáneas `…__src-modules-purchase-orders.md` y `…__src-modules-inventory-counts.md` del 2026-11-19. |
 | AUD-020 | Tier 4 · Diseño y producto: una pantalla propia para «pendiente de aprobación» y una invitación que diga quién invita | 2026-11-19 | **Decisiones del propietario (2026-11-19):** la pantalla **sustituye** al aviso del login, y de quien invita se enseña **el nombre y el negocio**, no el correo. **Pendiente:** con `ACCOUNT_PENDING_APPROVAL`, `LoginPage` pinta `EsperaDeAprobacion` —reloj, qué falta, quién lo decide, a quién preguntar y «Cuenta: …»—, sin el formulario, con el foco y el título de la pestaña en «Tu cuenta espera aprobación»; «Volver al inicio de sesión» deja lo escrito. **Invitación:** columna `users.invitedById` (migración `20261119120000_aud_020_quien_invita`, `ON DELETE SET NULL`) que guarda `POST /users`; el correo dice «Ana te ha invitado a Ferretería López» (sin negocio, la marca; sin quien invita, el texto de antes) y `POST /auth/reset-password/check` devuelve `invitation: { inviterName, businessName }` **solo si la cuenta nació de una invitación y aún no está verificada**: un «olvidé» posterior ya no se presenta como invitación. La pantalla dice «X te ha invitado a N.» (sin negocio, «a su equipo en Stockly») y, en su línea, «Entrarás con …»; el foco va al título para que el lector lo lea antes del campo, y la salida dice «Ya tengo contraseña: iniciar sesión». **Comprobado:** backend, seis tests nuevos en `invitacion.test.ts` (se guarda quién invita y no sale en la respuesta; correo con el negocio y escapado; la comprobación sin el correo de quien invita; `businessName` nulo; usada, ya no es invitación; un restablecer normal sin `invitation`), `pnpm verify` en verde (1899); frontend, tests de la pantalla de espera, la vuelta con el correo, la invitación con y sin negocio, el foco y la salida; en el navegador las dos pantallas a 1280 y 390 px. **Crítica del bloque Acceso (2026-11-19, dual-agent): 30/40, sin P1** (criterio: no bajar de 29,3); sus tres P2 —un correo largo desbordaba la tarjeta a 390 px, el lector se saltaba quién invita, la frase forzada— se arreglaron al cerrarla. **Sin comprobar:** el correo de invitación real (no hay SMTP en el PC; el texto lo comprueban los tests sobre el transporte simulado). **Queda en «Sin tarea»:** el estado de espera se pierde al recargar. |
 | AUD-021 | Tier 2 · Seguridad: devolver a verde el paso `auditoria` de los dos repositorios (`cross-spawn` 7.0.6 en el backend y `react-router` 7.18.2 en el frontend; revisión de cambios del 2026-12-08) | 2026-12-08 | **Medio y no Alto**, por la verificación independiente: nada de lo vulnerable se alcanza en producción (`cross-spawn` solo en Windows y podado de la imagen; los avisos de `react-router` son de SSR). Lo que pesaba era `verify` en rojo. **B:** `cross-spawn` 7.0.6 → 7.1.2 con `pnpm update --depth 100 cross-spawn`, transitiva de `foreground-child`, dentro de `^7.0.6` y sin `overrides`. **F:** `react-router-dom` y `react-router` 7.18.2 → 7.18.7 con `pnpm update react-router-dom`. pnpm subió el suelo a `^7.18.7` en `package.json` y se devolvió a `^7.18.2` (`--frozen-lockfile` al día). Solo cambian los lockfiles. `pnpm verify` sale con 0 en los dos: B 1899 tests, F 1182 (+1 omitido); `auditoria`, 0 avisos de producción. |
+| AUD-022 | Tier 2 · Seguridad: vaciar la caché del cliente al cerrar e iniciar sesión — el siguiente usuario de la misma pestaña veía los importes del ADMIN (H-02 de la revisión de cambios del 2026-12-08, confirmada en el navegador) | 2026-12-08 | `useLogout` y `useLogin` hacen `qc.clear()` en vez de tocar solo la clave `user`, y la salida forzada de `axios.ts` (refresh fallido y 401) también, por coherencia: ahí `window.location.replace` ya recargaba. Sin parpadeo hacia `/auth/login`: `LoginPage` no observa `user`, y `ProtectedRoute` espera con spinner a que se vuelva a pedir. **Test nuevo** `src/tests/auth/vaciarCache.test.tsx` (2): siembra la caché de un ADMIN con importes y comprueba que logout y login la dejan vacía; **falsificado** (con `removeQueries` de `user` fallan los dos). **Navegador:** el mismo recorrido que lo confirmó —ADMIN en Reportes, cierra sesión, WAREHOUSE entra y pulsa Reportes— ya no enseña importes en ningún momento (`MutationObserver`) y vuelve a pedir `/reports`; [antes](auditoria/2026-12-08-pr/evidencias/h02-warehouse-ve-importes-admin.png) y [después](auditoria/2026-12-08-pr/evidencias/aud-022-despues-warehouse-sin-importes.png). `pnpm verify` de F con 0: 1184 tests (+1 omitido). Quedan con `removeQueries` de `user` `useUpdatePassword` y `useUpdateProfile`, que no cambian de usuario. |

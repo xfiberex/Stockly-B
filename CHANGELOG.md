@@ -400,6 +400,9 @@ repositorios**, `Stockly-B` y `Stockly-F`. Entre paréntesis va la tarea del
   `cross-spawn` 7.1.2 en el backend (transitiva de `prisma`) y `react-router` 7.18.7 en el
   frontend, los dos dentro de su rango; ninguno se alcanzaba en producción, pero tenían `verify` en
   rojo.
+- Al cerrar sesión, quien entraba después en la misma pestaña veía en **Reportes** los importes
+  del administrador anterior (valor a coste, márgenes) aunque su rol no los tuviera (`AUD-022`).
+  Ahora cerrar o iniciar sesión vacía todo lo que la aplicación guardaba de la sesión anterior.
 - Una cuenta desactivada conservaba el acceso hasta 15 minutos (`T1-11`, `T1-12`).
 - `logout` quedaba expuesto a CSRF (`T1-19`) y el correo salía sin cifrar (`T1-20`).
 - Restablecer la contraseña no revocaba las sesiones (`T0-07`).

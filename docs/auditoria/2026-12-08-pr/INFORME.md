@@ -22,7 +22,7 @@
   - `.impeccable/critique/*`
   - los `.md`, que solo se usaron para contrastar los cierres
 - **Profundidad: rápida.** Solo se reportan hallazgos Crítico y Alto. Lo de menor severidad va a hipótesis (§7).
-- **Verificación:** solo estática en las cuatro áreas, como corresponde al preset `pr`. Las suites de tests sí se ejecutaron (§9).
+- **Verificación:** solo estática en las cuatro áreas, como corresponde al preset `pr`. Las suites de tests sí se ejecutaron (§9). Única excepción: H-02 se verificó después en el navegador, a petición del usuario (2026-12-08), con el backend y el frontend de desarrollo en local, la base de desarrollo y las cuentas de demostración del seed. Se confirmó y pasó a AUD-022.
 - **Muestreo del área 5:**
   - Revisadas enteras: las ocho pantallas de acceso, `SelectorDeZonaHoraria` y `ReintentoEnLinea`.
   - Por muestra (diff filtrado por ARIA, ids y botones): Reportes, Informe por periodo, Conteos y Caducidades.
@@ -66,7 +66,8 @@ Lo que conviene mirar está en hipótesis (§7), todo de severidad probable Medi
 Aparte del diff, el `pnpm audit` que se pidió al final deja **`pnpm verify` en rojo en los dos repositorios**: `cross-spawn` 7.0.6 en B y `react-router` 7.18.2 en F. Nada de lo vulnerable se alcanza en producción, por eso es Medio. Se arregla actualizando dentro de los rangos declarados.
 
 **Los 5 hallazgos más graves:**
-1. AUD-021 · Paso `auditoria` en rojo en los dos repositorios (Medio). Es el único.
+1. AUD-022 · Tras cerrar sesión, el siguiente usuario de la misma pestaña ve los importes del ADMIN (Medio, confirmado en el navegador).
+2. AUD-021 · Paso `auditoria` en rojo en los dos repositorios (Medio). Corregido el 2026-12-08.
 
 ## 2. Puntuación por área
 
@@ -74,7 +75,7 @@ La auditoría anterior (2026-10-31) también fue rápida y con los mismos modelo
 
 | Área | Nota | Profundidad · modelo | Anterior | Δ | Verificación | Justificación |
 |---|---|---|---|---|---|---|
-| 2 · Seguridad | 9,5 | rápida · Sonnet high | 2,5 | no comparable | solo estática | Sin Crítico ni Alto en las 24 rutas del diff. Un Medio abierto: AUD-021, dependencias con la puerta `auditoria` en rojo. La fuga de importes que corrigió AUD-015 está cerrada en los tres formatos. Δ no comparable: alcance diff frente a repo entero |
+| 2 · Seguridad | 9 | rápida · Sonnet high | 2,5 | no comparable | ejecución parcial, estática | Sin Crítico ni Alto en las 24 rutas del diff. Dos Medio: AUD-021 (dependencias, ya corregido) y AUD-022 (caché tras cerrar sesión, confirmado en el navegador). La fuga de importes que corrigió AUD-015 está cerrada en los tres formatos. Δ no comparable: alcance diff frente a repo entero |
 | 5 · Accesibilidad | 10 | rápida · Sonnet medium | 10 | no comparable | solo estática | Sin barreras A/AA. Foco y título gestionados al cambiar de pantalla dentro de la misma ruta. Δ no comparable: alcance diff |
 | 7 · Arquitectura | 10 | rápida · Sonnet high | 7 | no comparable | solo estática | Migración segura, contrato B ↔ F al día, recorte coherente entre formatos. Δ no comparable: alcance diff |
 | 8 · QA y testing | 10 | rápida · Sonnet medium | 7 | no comparable | solo estática | Los cambios de riesgo tienen tests con aserciones reales contra el contrato. Δ no comparable: alcance diff |
@@ -114,14 +115,54 @@ Ningún hallazgo Crítico ni Alto en el alcance acordado. Las observaciones de m
 - `pnpm why react-router` da 7.18.5 o posterior en F.
 - `pnpm run auditoria` y `pnpm verify` salen con 0 en los dos repositorios.
 
+### AUD-022 · Tras cerrar sesión, el siguiente usuario de la misma pestaña ve los importes del ADMIN
+**Área:** Seguridad · **Severidad:** Medio · **Confianza:** Confirmado · **Verificación:** ejecución · **Esfuerzo:** Bajo
+**Ubicación:** `Stockly-F/src/modules/auth/hooks/useLogout.ts:17` (evidencia: `evidencias/h02-warehouse-ve-importes-admin.png`)
+**Estado:** nuevo. Era la hipótesis H-02 y se confirmó en el navegador el 2026-12-08.
+**Problema:**
+- Al cerrar sesión, `useLogout` solo borra la consulta `user` (`qc.removeQueries({ queryKey: queryKeys.user })`) y navega sin recargar. `useLogin` tampoco limpia nada.
+- La caché de TanStack Query conserva `["reports"]` (y `["reports","period",…]`, `["reports","expiring"]`…), con claves que no llevan usuario.
+- `useReports` tiene `staleTime: 30_000` y la caché, el `gcTime` por defecto de 5 min.
+- La pantalla pinta los importes si el campo existe en la respuesta, de modo que pinta los del ADMIN que encuentra en caché.
+
+**Impacto:**
+- En un ordenador compartido, otra persona con rol WAREHOUSE, USER o SELLER que entre en la misma pestaña ve lo que AUD-009 y AUD-015 reservan al ADMIN: valor a coste, margen potencial, margen realizado por categoría y por producto, y valor por categoría.
+- **Menos de 30 s después del ADMIN:** lo ve de forma estable, sin ninguna petición nueva.
+- **Entre 30 s y 5 min:** por el código, se pintan los datos en caché mientras se vuelve a pedir. No se midió cuánto dura ese parpadeo.
+- Medio y no Alto: exige el mismo navegador, y por H-01 ya llegan importes a todos los roles por otras rutas.
+
+**Evidencia:** prueba en local del 2026-12-08, con el backend y el frontend en desarrollo y las cuentas de demostración del seed. La recorrió un script en la página, sin recargar:
+1. `admin@stockly.app` abre Reportes.
+2. Cierra sesión desde el menú.
+3. `almacen@stockly.app` entra.
+4. Pulsa Reportes en la barra lateral.
+
+Un `MutationObserver` vio «Valor a coste», «Margen potencial» y «$980,877» 136 ms después del clic. Cuatro segundos después seguían en pantalla, con 0 peticiones nuevas a `/api/v1/reports`. La captura `evidencias/h02-warehouse-ve-importes-admin.png` muestra a «Mateo Rivas» con las tarjetas de coste y margen.
+
+**Solución propuesta:** vaciar la caché al cambiar de identidad, no solo la clave del usuario.
+
+```ts
+// useLogout.ts, onSuccess
+qc.clear();
+navigate("/auth/login");
+// useLogin.ts, onSuccess (por si la sesión anterior caducó sin pasar por logout)
+qc.clear();
+```
+
+Lo mismo vale para la salida forzada por sesión caducada, si la hay (interceptor del 401).
+
+**Criterio de aceptación:**
+- Repetir el recorrido de la evidencia: WAREHOUSE no ve en ningún momento «Valor a coste» ni «Margen potencial», y `/reports` se vuelve a pedir.
+- Un test de componente (Vitest) que siembre `["reports"]` con importes, ejecute el cierre de sesión y compruebe que la caché queda vacía.
+
 ## 4. Orden de ataque recomendado
 
-1. **AUD-021:** devuelve la puerta de calidad a verde, en menos de 2 horas. Va primero porque, mientras siga en rojo, `verify` no distingue un cambio roto de uno sano.
+1. **AUD-022:** es la única que enseña cifras reservadas a otro rol. Son dos líneas y un test.
+2. **AUD-021:** devuelve la puerta de calidad a verde, en menos de 2 horas. Va primero porque, mientras siga en rojo, `verify` no distingue un cambio roto de uno sano.
 
 Si se quiere actuar después sobre las hipótesis, este es el orden sugerido:
-1. **H-02 (caché tras cerrar sesión):** es la única que puede enseñar importes de ADMIN a otro rol. Se verifica en cinco minutos en el navegador, y el arreglo es `queryClient.clear()` al cerrar e iniciar sesión.
-2. **H-01 (alcance de AUD-009):** es una decisión de producto, no código. Según lo que se decida, saldrían tareas en productos, almacenes y órdenes.
-3. **H-06 (test del PDF por contenido):** es barato y protege la regresión del P1 de AUD-015.
+1. **H-01 (alcance de AUD-009):** es una decisión de producto, no código. Según lo que se decida, saldrían tareas en productos, almacenes y órdenes.
+2. **H-06 (test del PDF por contenido):** es barato y protege la regresión del P1 de AUD-015.
 
 ## 5. Puntos fuertes
 
@@ -172,7 +213,7 @@ Todas son de severidad probable Media o Baja. Ninguna se convierte en tarea por 
 | ID | Sospecha | Ubicación | Qué haría falta |
 |---|---|---|---|
 | H-01 | **Importes que siguen llegando a todos los roles por otras rutas.** `GET /reports/expiring` da valor a coste, y está declarado como decisión abierta en `CONTEXTO.md` §6. Sin documentar: `costPrice` en `GET /products` y `/products/:id`, `/products/:id/cost-history`, `costValue` en `/warehouses/summary` y los totales de `/sale-orders` y `/purchase-orders`. Con ellos, un no-ADMIN reconstruye márgenes y ventas | `Stockly-B/src/modules/reports/reports.caducidades.ts:89`, `Stockly-B/src/modules/products/product.service.ts:228` | **Decisión del propietario:** ¿AUD-009 vale para cualquier importe o solo para el informe? Si vale para todos, sería Alto en esos módulos |
-| H-02 | **Caché del cliente sin vaciar al cerrar sesión.** `useLogout` y `useLogin` solo tocan la clave `user`. `["reports"]` y `["reports","period",…]` no llevan usuario. `staleTime` es 60 s y `gcTime` 5 min. Un no-ADMIN que entre en la misma pestaña poco después podría ver las cifras del ADMIN | `Stockly-F/src/modules/auth/hooks/useLogout.ts`, `Stockly-F/src/shared/lib/queryClient.ts:1` | En el navegador: entrar como ADMIN, abrir `/reports`, cerrar sesión, entrar como WAREHOUSE y abrir `/reports` |
+| H-02 | **Confirmada en el navegador el 2026-12-08: pasa a AUD-022 (§3).** | `Stockly-F/src/modules/auth/hooks/useLogout.ts:17` | — |
 | H-03 | **Pre-secuestro de cuenta.** Alguien registra el correo de otra persona con su propia contraseña. Si esa persona confirma el correo (le llega el enlace) y un ADMIN asigna rol a la cuenta pendiente, quien registró entra con su contraseña. Es anterior al diff (registro de AUD-014, 2026-11-09) | `Stockly-B/src/modules/auth/auth.service.ts:31-70` | Exige dos acciones de terceros, de ahí Medio. Mitigaciones posibles: no confirmar sin contraseña nueva, o enseñar al ADMIN que la cuenta se registró sola |
 | H-04 | **Desfase de versiones al restablecer.** Si F se despliega antes que B, `useResetPassword` desestructura `data.data` indefinido y falla después de guardar la contraseña y consumir el token | `Stockly-F/src/modules/auth/hooks/useResetPassword.ts` | Tolerar el campo ausente. El orden de despliegue del proyecto (contrato primero en B) lo hace improbable |
 | H-05 | **`resetPassword` no consume el token de forma atómica** (`findFirst` y luego `update where id`): dos envíos simultáneos con el mismo enlace pasan los dos. Impacto despreciable, porque quien tiene el token ya puede restablecer | `Stockly-B/src/modules/auth/auth.service.ts:242` | `updateMany` condicionado al hash del token. Bajo |
@@ -185,7 +226,7 @@ Todas son de severidad probable Media o Baja. Ninguna se convierte en tarea por 
 
 ## 8. Re-auditoría
 
-- **Nuevos:** 1 hallazgo, AUD-021, que repite el patrón de AUD-004 con avisos nuevos (no es una regresión del arreglo). 11 hipótesis.
+- **Nuevos:** 2 hallazgos. AUD-021 repite el patrón de AUD-004 con avisos nuevos (no es una regresión del arreglo). AUD-022 era la hipótesis H-02. 10 hipótesis abiertas.
 - **Ya conocidos:** H-01, solo la parte de `/reports/expiring`, ya documentada en `CONTEXTO.md` §6.
 - **Regresiones:** ninguna.
 - **Cerradas en falso:** ninguna. Se comprobaron en el código `AUD-010` (`/reports/attention`), `AUD-014` (`pendingApproval`, enumeración), `AUD-015` (importes por rol en tres formatos), `AUD-019` (filtro de caducado en el servidor) y `AUD-020` (migración e invitación).
@@ -215,7 +256,6 @@ Detalle en `trabajo/linea-base.md`. Herramientas: node v24.22.3, pnpm 12.4.1 y g
 ## 10. Zonas no cubiertas
 
 - **Verificación en ejecución:** no se hizo en ningún área, por el preset `pr`. Para completarla haría falta levantar B y F en local. Pendientes concretos:
-  - H-02, la caché;
   - las cookies (`COOKIE_SECURE`, `COOKIE_SAMESITE`), la CSP y `Referrer-Policy` del servidor del front;
   - `trust proxy` frente a los limitadores;
   - el PDF de un no-ADMIN, a ojo;

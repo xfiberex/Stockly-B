@@ -152,3 +152,48 @@ Fase 1 entregada. Pendientes del usuario:
 - decidir si se aplica AUD-021 en la Fase 2 y el modo de commit.
 
 Opcional: verificar H-02 en el navegador y decidir el alcance de AUD-009 (H-01).
+
+## Verificación de H-02 en el navegador (2026-12-08, a petición del usuario)
+
+**Entorno:**
+- `pnpm dev` en B (:3000) y en F (:5173), con la base de desarrollo local.
+- Chrome DevTools MCP, en una pestaña con contexto aislado.
+- Cuentas de demostración del seed (`admin@`, `almacen@`), documentadas en el README.
+- No se volvió a sembrar ni se escribió nada salvo los inicios de sesión.
+
+**Primera pasada** (34 s entre la carga del ADMIN y la de WAREHOUSE): a los 1,5 s no se veían importes y hubo una petición nueva a `/reports`. La causa es que `staleTime` es de 30 s. No se capturó el primer fotograma.
+
+**Segunda pasada** (todo en menos de 1 s, con un script en la página y un `MutationObserver`):
+- WAREHOUSE ve «Valor a coste», «Margen potencial» y «$980,877» a los 136 ms del clic.
+- Siguen en pantalla a los 4 s.
+- 0 peticiones nuevas.
+
+**Resultado:** confirmada → AUD-022 (Medio, Tier 2). Evidencia: `evidencias/h02-warehouse-ve-importes-admin.png`.
+
+**Entregables tocados:** INFORME (§0, §1, §2 con el área 2 a 9, §3, §4, §7, §8 y §10), ROADMAP (ficha, índice y contadores) y CONTEXTO §3.
+
+## Fase 2 · tanda 2 (2026-12-08): AUD-022, cerrada
+
+**Encargo:** corrector-tarea con Sonnet 5.5 · high (sesiones → complejidad Alta), 41.908 tokens.
+
+**Diff de F, revisado por la conversación principal:**
+- `useLogout.ts` y `useLogin.ts` hacen `qc.clear()`.
+- `axios.ts` usa `queryClient.clear()` en los dos puntos de salida forzada.
+- Test nuevo: `src/tests/auth/vaciarCache.test.tsx`, con 2 tests.
+- Nada fuera de la tarea.
+
+**Pruebas:**
+- La falsificación la hizo el corrector: con `removeQueries` de `user` fallan los dos tests.
+- `pnpm verify` de F sale con 0: 1.184 tests y 1 omitido.
+
+**Navegador (conversación principal):**
+- Se repitió el recorrido de H-02: WAREHOUSE no ve importes en ningún momento y `/reports` se vuelve a pedir (1 petición). Tras el login la ruta va directa a `/`.
+- Evidencia: `evidencias/aud-022-despues-warehouse-sin-importes.png`.
+- El primer intento chocó con el limitador de login (10 cada 15 min). El backend se arrancó con `RATE_LIMIT_MAX=1000 AUTH_RATE_LIMIT_MAX=1000` solo en el proceso, sin tocar `.env`. Al acabar se restableció: arrancado con `pnpm dev` normal, `RateLimit-Limit: 100` comprobado y parado.
+
+**Entregables:**
+- ROADMAP: fila en cerradas, índice 0 abiertas y 22 cerradas.
+- CHANGELOG: «Seguridad».
+- CONTEXTO §3.
+
+**Visto por el camino, sin tarea:** `useUpdatePassword` y `useUpdateProfile` siguen quitando solo `user`. No cambian de usuario.
