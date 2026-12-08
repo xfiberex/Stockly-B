@@ -1,0 +1,101 @@
+**Estado:** cerrada
+**Commits:** sin decidir
+**Rama de trabajo:**
+
+# Progreso · auditoría 2026-12-08-pr
+
+## Alcance acordado (2026-12-08)
+
+- **Preset `pr`:** alcance `diff main~3` en los dos repositorios, profundidad **rápida** (solo Crítico y Alto).
+  - **Stockly-B:** base `62c7024` → `1b29a47` (main, árbol limpio). 29 archivos cambiados, 0 nuevos, 0 borrados. Lista: `trabajo/diff-B.txt`.
+  - **Stockly-F:** base `780ed11` → `d552021` (main, árbol limpio). 37 archivos cambiados, 0 nuevos, 0 borrados. Lista: `trabajo/diff-F.txt`.
+- **Áreas incluidas:** 2, 5, 7 y 8. **Excluidas:** el resto, por quedar fuera del preset.
+- **Excluidos de la lectura:**
+  - `pnpm-lock.yaml`
+  - `api.generated.ts`
+  - `.impeccable/critique/*`
+  - los `.md`
+- **Verificación en ejecución:** no se hizo; es solo estática.
+- **`pnpm audit`:** no se ejecutó, porque la respuesta del usuario fue ambigua («sí [o: no]») y la herramienta consulta el registro de npm.
+- **Host de `DATABASE_URL`:** `localhost`. Se comprobó solo el host, sin volcar el `.env`.
+- **Plan de uso:** Pro, equilibrado, con 2 subagentes y 1 sesión.
+
+## Encargos y coste
+
+| Encargo | Subagente | Modelo · esfuerzo (real) | Unidades | Tokens |
+|---|---|---|---|---|
+| Línea base | principal | Opus 5.5 | — | — |
+| Superficie del área 2 | recolector-datos | Haiku · low | 0,25 | 63.804 |
+| Área 7 | auditor-area | Sonnet 5.5 · high | 1,5 | 118.833 |
+| Área 2 | auditor-area | Sonnet 5.5 · high | 1,5 | 161.188 |
+| Área 8 | auditor-area | Sonnet 5.5 · medium | 1 | 55.651 |
+| Área 5 (más una reanudación) | auditor-area | Sonnet 5.5 · medium | 1 | 78.627 (acumulado) |
+| Verificación de Crítico y Alto | — | no hizo falta (0 Crítico, 0 Alto) | 0 | — |
+
+**Escalados:**
+- **Área 5:** se reanudó una vez porque había dejado sin abrir cuatro pantallas de acceso del diff. Siguió con el mismo modelo, porque era una cobertura incompleta y no un error de criterio.
+- **Área 2:** sus tres puntos «para escalar» los resolvió la conversación principal:
+  - **Pre-secuestro de cuenta:** Medio y anterior al diff → H-03.
+  - **Importes en otros módulos:** decisión de producto → H-01 y fila en «Sin tarea» del ROADMAP.
+  - **Fuerza bruta por cuenta:** anterior al diff → zonas no cubiertas.
+
+**Calibración:**
+- Sonnet medium: unos 67.000 tokens por unidad.
+- Sonnet high: unos 140.000 tokens por encargo de peso 1, lo que da un factor real de unos 2,1 frente a medium (se suponía 1,5).
+- El encargo de Haiku no es un área, así que no da factor.
+
+## Estado de las áreas
+
+- [x] 2 · [x] 7 · [x] 8 · [x] 5. Ninguna tiene Crítico ni Alto.
+
+## Destino de las entradas de los archivos de hallazgos
+
+**«Para otras áreas»:**
+
+| Entrada | Origen | Destino |
+|---|---|---|
+| `/reports/expiring` con coste para todos los roles | 07 → 2 | El área 2 la valoró → H-01 |
+| Token de restablecer no atómico | 07 → 2 | → H-05 |
+| Caché tras cerrar sesión | 07 → 2 | → H-02 |
+| `getPeriod` calcula y luego quita los importes | 07 → 1 | Área 1 excluida; correcto y sin fuga. Se anota aquí, no en el informe |
+| `verify-email` y `refresh` sin limitador propio | 02 → 3 | Zonas no cubiertas |
+| Documentar `COOKIE_*` y `trustProxy` | 02 → 12 | Zonas no cubiertas, dentro de «verificación en ejecución» |
+
+**«Hipótesis»:**
+
+| Origen | Destino en el informe |
+|---|---|
+| 02: H-1 | H-01 |
+| 02: H-2 | H-02 |
+| 02: H-3 | H-05 |
+| 02: H-4 | H-10 |
+| 02: H-5 | H-09 |
+| 07: 1 | H-02 |
+| 07: 2 | H-04 |
+| 07: 3 | H-05 |
+| 07: 4 | H-08 |
+| 08: H-1 y H-5 | H-06 |
+| 08: H-2 | H-07 |
+| 08: H-3 (frescura del contrato en la CI de F) | No se lleva al informe: la línea base de F no la ejecuta, y en local la comprobó el área 7 (fresco) |
+| 08: H-4 (migración local) | No se lleva al informe: es Bajo y ya lo documenta `CLAUDE.md` |
+| 05: todas | H-11, agrupadas |
+
+**«Pendiente de verificar en ejecución»:** todas las entradas quedan como no comprobadas, porque no se acordó ejecución. Van a §10 del informe.
+
+## `validar.sh` (2026-12-08)
+
+8 errores y 10 avisos, revisados y aceptados:
+- **Errores de índice e ID libre:** el validador no lee las filas `| AUD-NNN |` del esquema propio del proyecto, que se conserva por acuerdo. El recuento del proyecto da 20 cerradas y 0 abiertas, igual que el índice.
+- **Error de `git status` en `docs/CONTEXTO.md`:** es el equivalente de `CONTEXT.md` en este proyecto, un entregable.
+- **Avisos de correos** (`*@stockly.app`) **y fechas relativas** en ROADMAP y CHANGELOG: son líneas anteriores a esta auditoría y no se tocan.
+- **Aviso de «informe anterior no encontrado»:** las notas anteriores salen de 2026-10-31, mientras el validador tomó el de 2026-11-07-critica.
+
+## Entregables tocados
+
+- `docs/ROADMAP.md`: párrafo en «Tareas abiertas», línea del índice y una fila en «Sin tarea».
+- `docs/CONTEXTO.md`: párrafo en §3.
+- `CHANGELOG.md`: fila de hitos.
+
+## Siguiente acción
+
+Ninguna en la Fase 1. No hay tareas para la Fase 2. Opcional: verificar H-02 en el navegador y decidir el alcance de AUD-009 (H-01).

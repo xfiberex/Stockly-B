@@ -201,8 +201,13 @@ cerradas; sus observaciones de severidad Medio o Bajo no tienen tarea, porque fu
 rápida: están en el [informe](auditoria/2026-10-31/INFORME.md), apartado 3. Una tarea nueva se
 abre con su ficha, como dice «Una tarea nueva», más abajo.
 
+La revisión de cambios del 2026-12-08 (diff de esas cinco tareas, rápida, áreas 2, 5, 7 y 8;
+[informe](auditoria/2026-12-08-pr/INFORME.md)) no abrió ninguna: veredicto *apto*, sin Crítico ni
+Alto y ninguna tarea cerrada en falso. Sus once hipótesis de severidad Media o Baja están en el
+apartado 7 del informe; la que pide una decisión está en «Sin tarea».
+
 <!-- indice:inicio -->
-**Última actualización:** 2026-11-19 · **Siguiente ID libre:** AUD-021 · **Último informe:** [2026-11-07, crítica de diseño](auditoria/2026-11-07-critica/INFORME.md)
+**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-021 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
@@ -234,6 +239,7 @@ decisiones de producto o mediciones sin repetir, y por eso no tienen ficha.
 | **Los lotes no tienen retirada, ni se eligen al vender, ni entran por CSV** (`T5-15`). De qué lote salió cada venta está guardado (`sale_order_item_lots`), pero no hay pantalla que liste a quién se vendió un lote; el lote lo elige siempre el orden de caducidad; la importación crea productos sin lotes; y el resumen semanal no habla de caducidades | [ADR 0011](adr/0011-lotes-como-dimension-del-nivel.md) |
 | **El conteo físico es por producto, no por lote** (`T5-15`): lo que sobra queda «sin lote» y lo que falta sale por orden de caducidad | [ADR 0011](adr/0011-lotes-como-dimension-del-nivel.md) |
 | **Lo que las críticas de cierre del 2026-11-19 dejaron sin hacer**, por ser rediseño y no pulido (ninguno es P1). Reportes: las cifras de los gráficos solo se leen en el tooltip o en la tabla del lector, los nombres largos se cortan en el eje, y el informe no tiene jerarquía ni índice para sus ocho secciones (5 000 px en escritorio). Productos pide desplazamiento lateral a 1280 px (la tabla mide 1 058 en 975). Compras no se busca por número, como Ventas. Escape cierra «Nueva transferencia» con líneas sin preguntar. Caducidades dice «$0.00 a coste» por un coste desconocido. El estado «espera aprobación» se pierde al recargar. Los datos del E2E (`E2E-…`) ensucian la base de desarrollo que se enseña | Instantáneas de `Stockly-F/.impeccable/critique/` del 2026-11-19 |
+| **¿`AUD-009` («los importes, solo para ADMIN») vale para cualquier importe o solo para el informe?** Hoy llegan a todos los roles el valor a coste de `/reports/expiring` (ya anotado), `costPrice` en `GET /products` y su historial de costes, `costValue` en `/warehouses/summary` y los totales de `/sale-orders` y `/purchase-orders`: con ellos un no-ADMIN reconstruye márgenes y ventas. Si vale para todos, es una tarea de Alto en esos módulos | [Revisión del 2026-12-08, H-01](auditoria/2026-12-08-pr/INFORME.md) y [CONTEXTO.md §6](CONTEXTO.md) |
 | **Lo legal que falta antes de tener usuarios reales o de cobrar**: privacidad, plazos de conservación, condiciones, marca | [legal.md §2](legal.md) |
 
 ## Tier 0 · Crítico

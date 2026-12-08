@@ -424,3 +424,4 @@ No son versiones: son los días en que se cerraron bloques de tareas.
 | 2026-10-01 | Tier 5 en 13 de 15: quedan las dos tareas condicionadas |
 | 2026-10-10 | Varios almacenes (`T5-14`), con el caso de uso de varias sucursales. Queda `T5-15` |
 | 2026-10-10 | Lotes y caducidad (`T5-15`). **Tier 5 cerrado**: no queda ninguna tarea abierta |
+| 2026-12-08 | Revisión de los cambios de `AUD-010` a `AUD-020`: *apto*, sin tareas nuevas ([informe](docs/auditoria/2026-12-08-pr/INFORME.md)) |

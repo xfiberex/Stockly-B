@@ -58,6 +58,15 @@ Medido el 2026-11-06 con `pnpm verify` en los dos repositorios, en la rama de la
 | Dependencias de producción | 159, sin avisos | 114, sin avisos |
 | E2E (Playwright) | — | **39 pasados**, 3 omitidos, en `chromium` y `Mobile Chrome` *(2026-11-19: `chromium` 21 de 21 en la pasada completa; `Mobile Chrome` en rojo por 429 —el backend tenía el límite en 1 000, gastado por las críticas— y 18 pasados y 3 omitidos repetido con el de 100 000)* |
 
+**Revisión de cambios del 2026-12-08** ([informe](auditoria/2026-12-08-pr/INFORME.md), veredicto
+*apto*): diff de `AUD-010`, `014`, `015`, `019` y `020` frente a `main~3`, rápida, solo estática,
+áreas 2, 5, 7 y 8. Sin Crítico ni Alto y ninguna tarea cerrada en falso; once hipótesis Medio o
+Bajo en su apartado 7. La más urgente de comprobar es la caché del cliente tras cerrar sesión
+(H-02); la que pide decisión, el alcance de `AUD-009` (en «Sin tarea» del ROADMAP). **Falso
+positivo verificado:** el asunto del correo de invitación interpola nombre y negocio sin escapar
+(`nodemailer.ts:196`), pero `nodemailer` 10 sustituye los saltos de línea de las cabeceras: no hay
+inyección. No se ejecutó `pnpm audit` en esa revisión.
+
 **Re-auditoría del 2026-10-31** ([informe](auditoria/2026-10-31/INFORME.md), veredicto
 *bloqueado*): seis tareas, `AUD-001` a `AUD-006`, en el [ROADMAP](ROADMAP.md); **todas cerradas**.
 El 2026-11-01 se cerraron la Crítica —el registro abierto daba lectura de los datos
