@@ -65,8 +65,9 @@ Bajo en su apartado 7. La caché del cliente tras cerrar sesión (H-02) **se con
 el mismo día y fue `AUD-022`: el cierre de sesión solo borraba la clave `user`, y quien entraba
 después en la misma pestaña veía los importes del ADMIN. **Cerrada ese día:** cerrar sesión, iniciarla
 y la salida forzada vacían **toda** la caché (`qc.clear()`). Las claves de TanStack no llevan
-usuario, así que no conviene volver a limpiar solo `user`. La hipótesis que pide decisión es el alcance
-de `AUD-009` (en «Sin tarea» del ROADMAP). **Falso
+usuario, así que no conviene volver a limpiar solo `user`. La hipótesis que pedía decisión, el alcance
+de `AUD-009` (H-01), se decidió ese mismo día: el coste, solo para ADMIN (§6). Abrió `AUD-023` y
+`AUD-024`. **Falso
 positivo verificado:** el asunto del correo de invitación interpola nombre y negocio sin escapar
 (`nodemailer.ts:196`), pero `nodemailer` 10 sustituye los saltos de línea de las cabeceras: no hay
 inyección. El `pnpm audit` del cierre abrió **`AUD-021`** (Tier 2): `pnpm verify` en rojo en los
@@ -699,8 +700,14 @@ La referencia es [`Stockly-F/docs/design-system.md`](../../Stockly-F/docs/design
   Devolverlos «a cero» o calcularlos y ocultarlos en la pantalla deshace la tarea. **Desde
   `AUD-015` (2026-11-18) vale también para `GET /reports/period`**: sin `salesRevenue` ni
   `purchaseAmount` para quien no es ADMIN, en el JSON, el CSV (sin las columnas) y el PDF (en
-  unidades). Aún llega a todos el valor a coste de `/reports/expiring`: si la decisión vale para él,
-  es una tarea nueva.
+  unidades). **Ampliada el 2026-12-08 por decisión del propietario: el coste es del ADMIN y el
+  precio de venta, de todos.** Ningún otro rol necesita el coste para su trabajo: crear productos y
+  órdenes de compra es solo de ADMIN; WAREHOUSE recibe y envía por cantidades; SELLER vende a
+  precio de catálogo. Por eso el coste y lo que sale de él (`costPrice`, el historial de costes, el
+  precio de las líneas de compra, `costValue` de almacenes, el `unitCost` de los conteos y la
+  valoración de `/reports/expiring`) no le llega a nadie más: `AUD-023` y `AUD-024`. Sigue llegando a
+  todos el **total de cada venta suelta**, que SELLER necesita para el comprobante y WAREHOUSE para
+  enviar. El criterio es el de siempre: un documento suelto sí, las cifras agregadas no.
 
 - **Ninguna contraseña viaja por correo, y una cuenta no nace con una vacía.** A quien un
   administrador da de alta (`POST /users`) le llega un enlace para elegirla; la cuenta se crea con

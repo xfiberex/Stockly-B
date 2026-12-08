@@ -185,7 +185,7 @@ esta tabla y la fila del índice; si no coinciden, manda el recuento:
 ```bash
 grep -c '^- \[ \] \*\*\[T' docs/ROADMAP.md    # abiertas: 0
 grep -c '^| T[0-9]-[0-9]* |' docs/ROADMAP.md  # cerradas: 139
-grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 0
+grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 2
 grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 22
 ```
 
@@ -193,9 +193,11 @@ grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 22
 
 ## Tareas abiertas
 
-Ninguna. Las últimas, `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
-repositorios) y `AUD-022` (la caché del cliente enseñaba al siguiente usuario de la pestaña los
-importes del ADMIN), se abrieron y se cerraron el 2026-12-08. Antes, `AUD-010`, `AUD-015`, `AUD-019`
+Dos, en el Tier 1: `AUD-023` y `AUD-024`. Las dos sacan el coste de lo que ven los roles que no
+son ADMIN, después de que el 2026-12-08 se ampliara `AUD-009` a «el coste es del ADMIN». Ese mismo
+día se abrieron y se cerraron `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
+repositorios) y `AUD-022` (la caché del cliente enseñaba los importes del ADMIN al siguiente
+usuario de la pestaña). Antes, `AUD-010`, `AUD-015`, `AUD-019`
 y `AUD-020`, se cerraron el 2026-11-19.
 `AUD-009` y `AUD-010` salieron de la crítica del panel (2026-11-03 y 04); `AUD-011` a `AUD-019`, de
 la crítica de todas las pantallas del 2026-11-07 ([informe](auditoria/2026-11-07-critica/INFORME.md));
@@ -207,22 +209,23 @@ abre con su ficha, como dice «Una tarea nueva», más abajo.
 La revisión de cambios del 2026-12-08 (diff de esas cinco tareas, rápida, áreas 2, 5, 7 y 8;
 [informe](auditoria/2026-12-08-pr/INFORME.md)) dio veredicto *apto*: sin Crítico ni Alto y ninguna
 tarea cerrada en falso. Abrió `AUD-021`, del `pnpm audit` que se pidió aparte, y `AUD-022`, su
-hipótesis H-02 confirmada después en el navegador. Las otras diez hipótesis de severidad Media o Baja están en el apartado 7 del informe; la que pide una decisión
-está en «Sin tarea».
+hipótesis H-02 confirmada después en el navegador. Su H-01 pedía una decisión; ya está tomada y
+abrió `AUD-023` y `AUD-024`. Las otras nueve hipótesis, de severidad Media o Baja, están en el
+apartado 7 del informe.
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-023 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
+**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-025 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 1 | — |
-| 1 · Alto | 0 | 5 | — |
+| 1 · Alto | 2 | 5 | 0 · 2 · 0 |
 | 2 · Medio | 0 | 5 | — |
 | 3 · Bajo | 0 | 10 | — |
 | 4 · Propuestas | 0 | 1 | — |
-| **Total** | **0** | **22** | — |
+| **Total** | **2** | **22** | 0 · 2 · 0 |
 
-**Abiertas por área:** ninguna
+**Abiertas por área:** Seguridad 2 (`AUD-023`, `AUD-024`)
 <!-- indice:fin -->
 
 ### Sin tarea: lo que hay que decidir, no consultar
@@ -243,7 +246,6 @@ decisiones de producto o mediciones sin repetir, y por eso no tienen ficha.
 | **Los lotes no tienen retirada, ni se eligen al vender, ni entran por CSV** (`T5-15`). De qué lote salió cada venta está guardado (`sale_order_item_lots`), pero no hay pantalla que liste a quién se vendió un lote; el lote lo elige siempre el orden de caducidad; la importación crea productos sin lotes; y el resumen semanal no habla de caducidades | [ADR 0011](adr/0011-lotes-como-dimension-del-nivel.md) |
 | **El conteo físico es por producto, no por lote** (`T5-15`): lo que sobra queda «sin lote» y lo que falta sale por orden de caducidad | [ADR 0011](adr/0011-lotes-como-dimension-del-nivel.md) |
 | **Lo que las críticas de cierre del 2026-11-19 dejaron sin hacer**, por ser rediseño y no pulido (ninguno es P1). Reportes: las cifras de los gráficos solo se leen en el tooltip o en la tabla del lector, los nombres largos se cortan en el eje, y el informe no tiene jerarquía ni índice para sus ocho secciones (5 000 px en escritorio). Productos pide desplazamiento lateral a 1280 px (la tabla mide 1 058 en 975). Compras no se busca por número, como Ventas. Escape cierra «Nueva transferencia» con líneas sin preguntar. Caducidades dice «$0.00 a coste» por un coste desconocido. El estado «espera aprobación» se pierde al recargar. Los datos del E2E (`E2E-…`) ensucian la base de desarrollo que se enseña | Instantáneas de `Stockly-F/.impeccable/critique/` del 2026-11-19 |
-| **¿`AUD-009` («los importes, solo para ADMIN») vale para cualquier importe o solo para el informe?** Hoy llegan a todos los roles el valor a coste de `/reports/expiring` (ya anotado), `costPrice` en `GET /products` y su historial de costes, `costValue` en `/warehouses/summary` y los totales de `/sale-orders` y `/purchase-orders`: con ellos un no-ADMIN reconstruye márgenes y ventas. Si vale para todos, es una tarea de Alto en esos módulos | [Revisión del 2026-12-08, H-01](auditoria/2026-12-08-pr/INFORME.md) y [CONTEXTO.md §6](CONTEXTO.md) |
 | **Lo legal que falta antes de tener usuarios reales o de cobrar**: privacidad, plazos de conservación, condiciones, marca | [legal.md §2](legal.md) |
 
 ## Tier 0 · Crítico
@@ -252,7 +254,50 @@ decisiones de producto o mediciones sin repetir, y por eso no tienen ficha.
 
 ## Tier 1 · Alto
 
-*Ninguna abierta.*
+**Decisión previa, tomada el 2026-12-08:** `AUD-009` se amplía con la regla «el coste es del ADMIN;
+el precio de venta, de todos» ([CONTEXTO.md §6](CONTEXTO.md)). Desde ese momento, cada ruta que da un
+coste a otro rol incumple una decisión tomada, y por eso estas dos tareas son de Tier 1.
+
+- [ ] **AUD-023 · El coste del catálogo, solo para ADMIN: `costPrice` del producto y su historial de costes**
+  - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Medio
+  - **Ubicación:**
+    - `costPrice` en `productoSchema` (`src/contratos/api.ts:633`), que devuelven `GET /products` y `GET /products/:id` (`PERMISOS` `api.ts:76,81`, `TODOS`), desde `src/modules/products/product.service.ts`;
+    - `GET /products/:id/cost-history` (`api.ts:85`, `TODOS`; `product.controller.ts:265`);
+    - en el front, las pantallas que pintan el coste: catálogo, ficha (`ProductDetailModal`) y avisos «sin coste».
+  - **Qué hacer:**
+    - Con el patrón de `AUD-009` y `AUD-015`: el servidor **no envía** `costPrice` a quien no es ADMIN (la clave no existe; no va a `null` ni a cero), con el rol de `req.userRole`.
+    - En el contrato, `costPrice` pasa a `.optional()`. Se regenera con `pnpm contratos:generar` y se hace commit en los dos repositorios.
+    - `GET /products/:id/cost-history` pasa a `SOLO_ADMIN` en `PERMISOS`, no con una lista de roles junto a la ruta.
+    - El front pinta la columna y el campo solo si el dato llega, sin suponer el rol.
+    - Comprobar `GET /products/export` y `/products/labels` (`PRODUCT_EXPORT_SELECT`, `product.service.ts:117`): hoy parece que no llevan coste; si lo llevan, el mismo trato.
+    - El aviso «N productos sin coste» del catálogo sigue teniendo sentido para ADMIN; para los demás, ni se calcula.
+  - **Criterio de aceptación:**
+    - Tests de B por rol (WAREHOUSE, USER y SELLER) en las dos rutas de lectura: la respuesta valida contra el contrato y no tiene la clave `costPrice`; para ADMIN, sí.
+    - `cost-history` da 403 a los demás roles.
+    - Un test del front: sin `costPrice` no se pinta la columna.
+    - Tests **falsificados**. `pnpm verify` en verde en los dos repositorios.
+  - **Depende de:** ninguna
+  - **Origen:** revisión de cambios 2026-12-08, H-01 · [informe](auditoria/2026-12-08-pr/INFORME.md)
+
+- [ ] **AUD-024 · El coste fuera del catálogo, solo para ADMIN: órdenes de compra, almacenes, conteos y caducidades**
+  - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Medio
+  - **Ubicación:**
+    - `unitPrice` de cada línea de compra (es el coste de compra) en `itemOrdenCompraSchema` (`api.ts:1227`), por `GET /purchase-orders` y `/:id` (`TODOS`);
+    - `costValue` en `almacenConCifrasSchema` (`api.ts:~1392`), por `GET /warehouses/summary` (`TODOS`);
+    - `unitCost` en `lineaConteoSchema` (`api.ts:~1358`), por `GET /inventory-counts/:id/lines` (`TODOS`). **No estaba en H-01**: salió al preparar esta ficha;
+    - `unitCost`, `costValue`, `expiredCostValue` y `expiringCostValue` en `GET /reports/expiring` (`api.ts:787-820`; `reports.caducidades.ts:89,98-100,115`). Es la que `CONTEXTO.md` §6 dejaba pendiente.
+  - **Qué hacer:**
+    - El mismo patrón que `AUD-023`: claves omitidas para quien no es ADMIN y `.optional()` en el contrato.
+    - En compras, WAREHOUSE sigue viendo productos, cantidades pedidas y recibidas, y estado, que es lo que usa para recibir (`POST /purchase-orders/:id/receipts`).
+    - En caducidades, los demás roles ven lotes, cantidades y fechas, sin valoración.
+    - `GET /purchase-orders/suggestions` (`TODOS`): comprobar si da importes; si los da, el mismo trato.
+    - Front: las columnas de coste e importe, solo si llegan.
+  - **Criterio de aceptación:**
+    - Tests de B por rol en las cuatro rutas, contra el contrato y sin las claves de coste para quien no es ADMIN.
+    - Tests del front para compras y caducidades.
+    - Falsificados. `pnpm verify` en verde en los dos repositorios.
+  - **Depende de:** ninguna. Comparte patrón con `AUD-023`; si se hacen en la misma tanda, primero `AUD-023`.
+  - **Origen:** revisión de cambios 2026-12-08, H-01 · [informe](auditoria/2026-12-08-pr/INFORME.md)
 
 ## Tier 2 · Medio
 

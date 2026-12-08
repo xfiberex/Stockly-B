@@ -197,3 +197,22 @@ Opcional: verificar H-02 en el navegador y decidir el alcance de AUD-009 (H-01).
 - CONTEXTO §3.
 
 **Visto por el camino, sin tarea:** `useUpdatePassword` y `useUpdateProfile` siguen quitando solo `user`. No cambian de usuario.
+
+## H-01, decidida (2026-12-08)
+
+**Decisión del usuario:** «amplía AUD-009 y abre las dos tareas». La regla: el coste es del ADMIN; el precio de venta, de todos. El total de cada venta suelta sigue visible para todos.
+
+**Tareas abiertas en el Tier 1** (al incumplir una decisión tomada, son Alto):
+- AUD-023: `costPrice` y `cost-history`.
+- AUD-024: líneas de compra, `costValue` de almacenes, `unitCost` de conteos y `/reports/expiring`.
+
+El `unitCost` de los conteos no estaba en H-01: salió al leer el contrato para las fichas.
+
+**Sin verificador:** la severidad no sale de una auditoría, sino de la decisión del propietario, y las fugas están comprobadas en el contrato y en `PERMISOS`.
+
+**Entregables:**
+- ROADMAP: fichas, índice (2 abiertas, 22 cerradas, siguiente ID AUD-025) y fila quitada de «Sin tarea».
+- CONTEXTO: §6, la decisión; §3, la nota.
+- INFORME: fila H-01.
+
+**Siguiente acción:** si el usuario lo aprueba, Fase 2 con AUD-023 y luego AUD-024, cada una con `corrector-tarea` Sonnet · high (autorización → complejidad Alta).
