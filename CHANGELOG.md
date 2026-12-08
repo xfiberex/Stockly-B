@@ -396,7 +396,10 @@ repositorios**, `Stockly-B` y `Stockly-F`. Entre paréntesis va la tarea del
   El 2026-11-01 (`AUD-004`): `body-parser` 2.4 —un cuerpo comprimido con bytes de más podía
   tumbar el proceso—, `express` 5.3, `zod` 4.6, `multer` 2.5, `nodemailer` 10.3 y
   `express-rate-limit` 8.7 en el backend; `zod` 4.6, `vite` 8.3 y `follow-redirects` 1.16.2 en el
-  frontend. Sin avisos de producción en ninguno de los dos.
+  frontend. Sin avisos de producción en ninguno de los dos. El 2026-12-08 (`AUD-021`):
+  `cross-spawn` 7.1.2 en el backend (transitiva de `prisma`) y `react-router` 7.18.7 en el
+  frontend, los dos dentro de su rango; ninguno se alcanzaba en producción, pero tenían `verify` en
+  rojo.
 - Una cuenta desactivada conservaba el acceso hasta 15 minutos (`T1-11`, `T1-12`).
 - `logout` quedaba expuesto a CSRF (`T1-19`) y el correo salía sin cifrar (`T1-20`).
 - Restablecer la contraseña no revocaba las sesiones (`T0-07`).
@@ -424,4 +427,4 @@ No son versiones: son los días en que se cerraron bloques de tareas.
 | 2026-10-01 | Tier 5 en 13 de 15: quedan las dos tareas condicionadas |
 | 2026-10-10 | Varios almacenes (`T5-14`), con el caso de uso de varias sucursales. Queda `T5-15` |
 | 2026-10-10 | Lotes y caducidad (`T5-15`). **Tier 5 cerrado**: no queda ninguna tarea abierta |
-| 2026-12-08 | Revisión de los cambios de `AUD-010` a `AUD-020`: *apto*, sin tareas nuevas ([informe](docs/auditoria/2026-12-08-pr/INFORME.md)) |
+| 2026-12-08 | Revisión de los cambios de `AUD-010` a `AUD-020`: *apto*; abre `AUD-021`, la puerta `auditoria` en rojo por dependencias ([informe](docs/auditoria/2026-12-08-pr/INFORME.md)) |

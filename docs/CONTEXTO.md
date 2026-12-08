@@ -65,7 +65,10 @@ Bajo en su apartado 7. La más urgente de comprobar es la caché del cliente tra
 (H-02); la que pide decisión, el alcance de `AUD-009` (en «Sin tarea» del ROADMAP). **Falso
 positivo verificado:** el asunto del correo de invitación interpola nombre y negocio sin escapar
 (`nodemailer.ts:196`), pero `nodemailer` 10 sustituye los saltos de línea de las cabeceras: no hay
-inyección. No se ejecutó `pnpm audit` en esa revisión.
+inyección. El `pnpm audit` del cierre abrió **`AUD-021`** (Tier 2): `pnpm verify` en rojo en los
+dos repositorios por `cross-spawn` 7.0.6 (B, vía `prisma`) y `react-router` 7.18.2 (F). Es Medio y
+no Alto porque nada de eso se alcanza en producción: Windows y SSR, respectivamente. Es la tercera
+vez que la puerta se pone roja sola ([dependencias.md](dependencias.md)).
 
 **Re-auditoría del 2026-10-31** ([informe](auditoria/2026-10-31/INFORME.md), veredicto
 *bloqueado*): seis tareas, `AUD-001` a `AUD-006`, en el [ROADMAP](ROADMAP.md); **todas cerradas**.

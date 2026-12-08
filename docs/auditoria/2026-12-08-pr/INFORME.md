@@ -39,10 +39,11 @@
 
   El inventario de la superficie lo hizo Haiku · low.
 - **Muestreo de los Medio de Haiku:** no aplica, porque Haiku no auditó ningún área y la profundidad es rápida.
-- **Verificación independiente:** no hizo falta, porque no salió ningún Crítico ni Alto.
+- **Verificación independiente:** `verificador-hallazgos` (Sonnet · high) revisó el único Alto propuesto, AUD-021, y lo rebajó a Medio.
+- **SCA:** `pnpm audit` se ejecutó al cerrar, después de que el usuario dijera «sí» de forma explícita. Envía al registro de npm los nombres y las versiones de las dependencias.
 - **Supuestos:**
   - El host de `DATABASE_URL` es `localhost`; se comprobó solo el host. La suite del backend corrió contra `Stockly_test` local.
-  - `pnpm audit` no se ejecutó, porque la respuesta del usuario fue ambigua y la herramienta consulta el registro de npm (§10).
+  - **AUD-021 es Medio y aun así tiene tarea**, aunque la profundidad sea rápida: se propuso como Alto, la verificación lo rebajó, y rompe `pnpm verify`.
 
 ## 1. Resumen ejecutivo
 
@@ -62,7 +63,10 @@ Lo que conviene mirar está en hipótesis (§7), todo de severidad probable Medi
 - el pre-secuestro de una cuenta registrada por un tercero;
 - el PDF sin importes no se prueba por contenido.
 
-**Los 5 hallazgos más graves:** ninguno en el alcance y la profundidad acordados.
+Aparte del diff, el `pnpm audit` que se pidió al final deja **`pnpm verify` en rojo en los dos repositorios**: `cross-spawn` 7.0.6 en B y `react-router` 7.18.2 en F. Nada de lo vulnerable se alcanza en producción, por eso es Medio. Se arregla actualizando dentro de los rangos declarados.
+
+**Los 5 hallazgos más graves:**
+1. AUD-021 · Paso `auditoria` en rojo en los dos repositorios (Medio). Es el único.
 
 ## 2. Puntuación por área
 
@@ -70,18 +74,51 @@ La auditoría anterior (2026-10-31) también fue rápida y con los mismos modelo
 
 | Área | Nota | Profundidad · modelo | Anterior | Δ | Verificación | Justificación |
 |---|---|---|---|---|---|---|
-| 2 · Seguridad | 10 | rápida · Sonnet high | 2,5 | no comparable | solo estática | Sin Crítico ni Alto en las 24 rutas del diff. La fuga de importes que corrigió AUD-015 está cerrada en los tres formatos. Δ no comparable: alcance diff frente a repo entero |
+| 2 · Seguridad | 9,5 | rápida · Sonnet high | 2,5 | no comparable | solo estática | Sin Crítico ni Alto en las 24 rutas del diff. Un Medio abierto: AUD-021, dependencias con la puerta `auditoria` en rojo. La fuga de importes que corrigió AUD-015 está cerrada en los tres formatos. Δ no comparable: alcance diff frente a repo entero |
 | 5 · Accesibilidad | 10 | rápida · Sonnet medium | 10 | no comparable | solo estática | Sin barreras A/AA. Foco y título gestionados al cambiar de pantalla dentro de la misma ruta. Δ no comparable: alcance diff |
 | 7 · Arquitectura | 10 | rápida · Sonnet high | 7 | no comparable | solo estática | Migración segura, contrato B ↔ F al día, recorte coherente entre formatos. Δ no comparable: alcance diff |
 | 8 · QA y testing | 10 | rápida · Sonnet medium | 7 | no comparable | solo estática | Los cambios de riesgo tienen tests con aserciones reales contra el contrato. Δ no comparable: alcance diff |
 
 ## 3. Hallazgos
 
-Ningún hallazgo Crítico ni Alto en el alcance acordado. Las observaciones de menor severidad, que la profundidad rápida no reporta como hallazgos, están en §7.
+Ningún hallazgo Crítico ni Alto en el alcance acordado. Las observaciones de menor severidad, que la profundidad rápida no reporta como hallazgos, están en §7. El único hallazgo sale del `pnpm audit` del cierre.
+
+### Seguridad
+
+### AUD-021 · El paso `auditoria` de `pnpm verify` está en rojo en los dos repositorios
+**Área:** Seguridad · **Severidad:** Medio · **Confianza:** Confirmado · **Verificación:** herramienta · **Esfuerzo:** Bajo
+**Ubicación:** `Stockly-B/scripts/auditoria.js:127` (y los `pnpm-lock.yaml` de los dos repos; `Stockly-F/package.json:35`)
+**Estado:** nuevo. Repite el patrón de AUD-004 (2026-10-31), que estaba cerrada y bien cerrada: son avisos publicados después.
+**Problema:**
+- **Backend:** `pnpm audit --prod` da 1 crítico y 2 altos en `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), transitiva de `@prisma/client > prisma > @prisma/dev > foreground-child@3.3.1`.
+- **Frontend:** 3 altos y 3 moderados en `react-router` 7.18.2 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj, GHSA-x8j4-g9rr-8j87…), vía `react-router-dom ^7.18.2`.
+- **Efecto:** `scripts/auditoria.js` sale con 1 ante cualquier alto o crítico de producción. Con él fallan `pnpm verify` y el workflow `verify.yml`, que ejecuta ese mismo script.
+
+**Impacto:**
+- **Proceso, no producto.** La CI sale en rojo, y el flujo del proyecto («si están en verde, se sigue con la siguiente tarea») queda parado o se acostumbra a ignorar el rojo.
+- **Explotabilidad nula en producción:**
+  - `cross-spawn` solo es vulnerable en Windows, y el backend se despliega en `node:22-alpine` con `prisma` podado de la imagen.
+  - Los avisos de `react-router` son de SSR, loaders y `turbo-stream`, que la SPA (`createBrowserRouter`) no usa. El ReDoS de `matchPath` solo procesa el `pathname` del propio navegador.
+
+**Evidencia:**
+- `pnpm run auditoria` sale con 1 en los dos repos: «✗ 3 vulnerabilidad(es) alta o superior».
+- `pnpm audit --prod` y `pnpm why`.
+- La verificación independiente (Sonnet · high) lo rebajó de Alto a Medio por la explotabilidad.
+
+**Solución propuesta:**
+- B: `pnpm update --depth 100 cross-spawn`. Cabe en el `^7.0.6` de `foreground-child`, así que no hace falta `overrides`.
+- F: `pnpm update react-router-dom`, a 7.18.5 o posterior, dentro de `^7.18.2`.
+
+**Criterio de aceptación:**
+- `pnpm why cross-spawn` da 7.1.1 o posterior en B.
+- `pnpm why react-router` da 7.18.5 o posterior en F.
+- `pnpm run auditoria` y `pnpm verify` salen con 0 en los dos repositorios.
 
 ## 4. Orden de ataque recomendado
 
-No hay tareas nuevas. Si se quiere actuar sobre las hipótesis, este es el orden sugerido:
+1. **AUD-021:** devuelve la puerta de calidad a verde, en menos de 2 horas. Va primero porque, mientras siga en rojo, `verify` no distingue un cambio roto de uno sano.
+
+Si se quiere actuar después sobre las hipótesis, este es el orden sugerido:
 1. **H-02 (caché tras cerrar sesión):** es la única que puede enseñar importes de ADMIN a otro rol. Se verifica en cinco minutos en el navegador, y el arreglo es `queryClient.clear()` al cerrar e iniciar sesión.
 2. **H-01 (alcance de AUD-009):** es una decisión de producto, no código. Según lo que se decida, saldrían tareas en productos, almacenes y órdenes.
 3. **H-06 (test del PDF por contenido):** es barato y protege la regresión del P1 de AUD-015.
@@ -148,7 +185,7 @@ Todas son de severidad probable Media o Baja. Ninguna se convierte en tarea por 
 
 ## 8. Re-auditoría
 
-- **Nuevos:** 0 hallazgos. 11 hipótesis.
+- **Nuevos:** 1 hallazgo, AUD-021, que repite el patrón de AUD-004 con avisos nuevos (no es una regresión del arreglo). 11 hipótesis.
 - **Ya conocidos:** H-01, solo la parte de `/reports/expiring`, ya documentada en `CONTEXTO.md` §6.
 - **Regresiones:** ninguna.
 - **Cerradas en falso:** ninguna. Se comprobaron en el código `AUD-010` (`/reports/attention`), `AUD-014` (`pendingApproval`, enumeración), `AUD-015` (importes por rol en tres formatos), `AUD-019` (filtro de caducado en el servidor) y `AUD-020` (migración e invitación).
@@ -164,11 +201,14 @@ Detalle en `trabajo/linea-base.md`. Herramientas: node v24.22.3, pnpm 12.4.1 y g
 | F | `pnpm run check` | OK |
 | F | `pnpm run lint` | OK, 0 errores |
 | F | `pnpm run test:run` | 1.182 pasan, 1 omitida a propósito (`frescura.test.ts`, par `skipIf`) (53 s) |
+| B | `pnpm audit` / `--prod` | 21 avisos (3 críticos, 9 altos, 9 moderados) / 3 en producción (1 crítico, 2 altos) |
+| F | `pnpm audit` / `--prod` | 38 avisos (1 crítico, 15 altos, 19 moderados, 3 bajos) / 6 en producción (3 altos, 3 moderados) |
+| B y F | `pnpm run auditoria` | **exit 1 en los dos** (→ AUD-021); licencias, todas permitidas |
 
 `git status` antes y después: limpio en los dos repositorios, salvo esta carpeta.
 
 **`validar.sh` de la skill** salió con 8 errores, todos por formato y no por contenido:
-- Lee las tareas como `### AUD-NNN` o `- [ ] **AUD-`, pero este ROADMAP guarda las cerradas como filas `| AUD-NNN |`, un esquema que se conserva por acuerdo. El recuento del propio ROADMAP, `grep -c '^| AUD-[0-9]* |'`, da 20 cerradas y 0 abiertas, lo mismo que el índice. Siguiente ID libre: AUD-021.
+- Lee las tareas como `### AUD-NNN` o `- [ ] **AUD-`, pero este ROADMAP guarda las cerradas como filas `| AUD-NNN |`, un esquema que se conserva por acuerdo. El recuento del propio ROADMAP, `grep -c '^| AUD-[0-9]* |'`, da 20 cerradas y 1 abierta (AUD-021), lo mismo que el índice. Siguiente ID libre: AUD-022.
 - Espera `CONTEXT.md`, y el proyecto usa `docs/CONTEXTO.md`.
 - Los avisos de correos y fechas relativas están en líneas anteriores a esta auditoría.
 
@@ -183,7 +223,7 @@ Detalle en `trabajo/linea-base.md`. Herramientas: node v24.22.3, pnpm 12.4.1 y g
   - el recorrido con teclado y lector de pantalla;
   - el asunto del correo con caracteres especiales;
   - `ON DELETE SET NULL` con datos reales.
-- **Dependencias (SCA):** no se ejecutó `pnpm audit` ni `pnpm run auditoria`. La respuesta de la Fase 0 fue ambigua y la herramienta envía nombres y versiones al registro de npm. Se puede pedir aparte.
+- **Dependencias de desarrollo:** de los avisos que no son de producción (B: 18, entre ellos 2 críticos; F: 32, entre ellos 1 crítico; `glob`, `minimatch`, `undici` vía jest y jsdom, y otros) no se valoró la explotabilidad. No rompen la puerta, que solo mira producción.
 - **Secretos en el historial:** no se escaneó, porque no se acordó ninguna herramienta.
 - **Fuerza bruta distribuida:** el límite de `login` es por IP (`Stockly-B/src/shared/middlewares/rateLimiter.middleware.ts:41-48`) y no bloquea por cuenta. Es anterior al diff y no se tocó en estos commits.
 - **`POST /auth/verify-email` y `POST /auth/refresh`** no tienen limitador propio. Es anterior al diff y del área 3, que está excluida.

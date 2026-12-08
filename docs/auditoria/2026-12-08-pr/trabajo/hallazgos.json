@@ -3,5 +3,6 @@
   "commit": null,
   "generado": "2026-12-08",
   "hallazgos": [
+    {"id": "AUD-021", "titulo": "El paso `auditoria` de `pnpm verify` está en rojo en los dos repositorios", "area": "Seguridad", "tipo": "hallazgo", "severidad": "Medio", "confianza": "Confirmado", "retorno": null, "verificacion": ["herramienta"], "esfuerzo": "Bajo", "ubicacion": "`Stockly-B/scripts/auditoria.js:127` (y los `pnpm-lock.yaml` de los dos repos; `Stockly-F/package.json:35`)", "estado": "nuevo. Repite el patrón de AUD-004 (2026-10-31), que estaba cerrada y bien cerrada: son avisos publicados después.", "linea_informe": 88, "tarea": {"cerrada": false, "en_historico": false, "tier": 2, "subtareas": []}}
   ]
 }

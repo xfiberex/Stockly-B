@@ -1,6 +1,11 @@
 **Estado:** cerrada
-**Commits:** sin decidir
-**Rama de trabajo:**
+**Commits:** solo texto · uno por tanda
+**Rama de trabajo:** main
+
+> **Fase 2, aprobada por el usuario el 2026-12-08:** «aplica AUD-021».
+> - Se trabaja en `main`, según la regla del `CLAUDE.md` del proyecto: sin ramas de tarea; commit y push los hace el propietario.
+> - Tanda única: AUD-021, con un texto de commit por repositorio.
+> - `corrector-tarea` con Sonnet · medium: área 2, suelo Media, esfuerzo Bajo.
 
 # Progreso · auditoría 2026-12-08-pr
 
@@ -96,6 +101,54 @@
 - `docs/CONTEXTO.md`: párrafo en §3.
 - `CHANGELOG.md`: fila de hitos.
 
+## SCA, añadido el 2026-12-08 tras el «sí» explícito del usuario
+
+`pnpm audit`:
+
+| Repo | Todas las dependencias | Solo producción (`--prod`) |
+|---|---|---|
+| B | 21 avisos (9 moderados, 9 altos, 3 críticos) | 3: `cross-spawn` 7.0.6, vía `prisma > @prisma/dev > foreground-child` |
+| F | 38 avisos | 6: `react-router` 7.18.2 |
+
+- `pnpm run auditoria`, el paso de `verify`, sale con **exit 1 en los dos repositorios**.
+- Se propuso como AUD-021 (Alto). `verificador-hallazgos` (Sonnet · high, 41.471 tokens) lo **rebajó a Medio**: confirma el hecho, pero la explotabilidad en producción es nula (`cross-spawn` solo en Windows y podado de la imagen Linux; `react-router`, avisos de SSR en una SPA).
+- Aceptado: AUD-021 queda en Medio, Tier 2, esfuerzo Bajo, con tarea aunque la profundidad sea rápida, porque rompe `verify`.
+- `git status`: sin cambios tras ejecutarlo.
+- `validar.sh` tras AUD-021: 6 errores, todos de las filas cerradas `| AUD-NNN |` que no lee. Las abiertas cuadran: 1 en el índice y 1 en el informe.
+- **Bloqueado por la guardia:** el párrafo de AUD-021 en `docs/CONTEXTO.md`. La guardia solo reconoce `CONTEXT.md`. Pendiente de que el usuario lo autorice.
+
+## Fase 2 · tanda 1 (2026-12-08)
+
+**AUD-021: cerrada.**
+
+| Encargo | Modelo · esfuerzo | Tokens |
+|---|---|---|
+| corrector-tarea | Sonnet 5.5 · medium | 20.084 |
+
+**Diff revisado por la conversación principal:** solo cambian los lockfiles.
+- B: `pnpm-lock.yaml`, `cross-spawn` 7.0.6 → 7.1.2.
+- F: `pnpm-lock.yaml`, `react-router` y `react-router-dom` 7.18.2 → 7.18.7.
+- `package.json` de F sin cambios: pnpm había subido el suelo y el corrector lo devolvió a `^7.18.2`.
+
+**Pruebas:**
+- `pnpm verify` sale con 0 en los dos repos (lo ejecutó el corrector): B 1899/1899, F 1182 + 1 omitido. Igual que la línea base.
+- `pnpm run auditoria`, repetido aquí: 0 avisos en los dos.
+
+**Criterio de aceptación:** cumplido.
+
+**Entregables:**
+- ROADMAP: fila en la tabla de cerradas, índice 0 abiertas y 21 cerradas, contadores actualizados.
+- CHANGELOG: «Seguridad», en la línea de dependencias.
+- CONTEXTO: párrafo de §3, con permiso del usuario.
+
+**Visto por el camino, sin tarea:**
+- pnpm global 11.20.0 frente al 12.4.1 que fija el proyecto (el proyecto usa el suyo).
+- `prom-client` 15.1.3 marcado como obsoleto.
+
 ## Siguiente acción
 
-Ninguna en la Fase 1. No hay tareas para la Fase 2. Opcional: verificar H-02 en el navegador y decidir el alcance de AUD-009 (H-01).
+Fase 1 entregada. Pendientes del usuario:
+- autorizar el párrafo de AUD-021 en `docs/CONTEXTO.md`;
+- decidir si se aplica AUD-021 en la Fase 2 y el modo de commit.
+
+Opcional: verificar H-02 en el navegador y decidir el alcance de AUD-009 (H-01).
