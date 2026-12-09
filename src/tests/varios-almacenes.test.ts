@@ -816,7 +816,8 @@ describe("Varios almacenes (T5-14)", () => {
             await producto("Descatalogado", 50, { isActive: false, costPrice: 1 });
             await transferirPorApi([{ productId: conCoste.id, quantity: 4 }, { productId: sinCoste.id, quantity: 6 }]);
 
-            const res = await request(app).get(`${API}/warehouses/summary`).set("Cookie", almacenero);
+            // AUD-024 — el valor a coste es del ADMIN: se lee como ADMIN.
+            const res = await request(app).get(`${API}/warehouses/summary`).set("Cookie", admin);
 
             expect(res.status).toBe(200);
             for (const a of res.body.data) expect(() => almacenConCifrasSchema.parse(a)).not.toThrow();

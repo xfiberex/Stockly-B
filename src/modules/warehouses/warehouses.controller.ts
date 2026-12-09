@@ -13,9 +13,10 @@ export const warehousesController = {
         } catch (error) { next(error); }
     },
 
-    async getResumen(_req: Request, res: Response, next: NextFunction) {
+    async getResumen(req: Request, res: Response, next: NextFunction) {
         try {
-            const data = await warehousesService.getResumen();
+            // AUD-024 — el valor a coste, solo para ADMIN; la ruta está abierta a todos.
+            const data = await warehousesService.getResumen({ verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Almacenes obtenidos exitosamente", data });
         } catch (error) { next(error); }
     },

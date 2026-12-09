@@ -1,4 +1,4 @@
-**Estado:** cerrada
+**Estado:** fase 2
 **Commits:** solo texto · uno por tanda
 **Rama de trabajo:** main
 
@@ -216,3 +216,32 @@ El `unitCost` de los conteos no estaba en H-01: salió al leer el contrato para 
 - INFORME: fila H-01.
 
 **Siguiente acción:** si el usuario lo aprueba, Fase 2 con AUD-023 y luego AUD-024, cada una con `corrector-tarea` Sonnet · high (autorización → complejidad Alta).
+
+## Fase 2 · tanda 3 (2026-12-08): AUD-023 y AUD-024, una a una, las dos cerradas
+
+| Tarea | Encargo | Tokens |
+|---|---|---|
+| AUD-023 | corrector-tarea Sonnet · high | 207.982 |
+| AUD-024 | corrector-tarea Sonnet · high | 224.148 |
+
+**Diffs revisados por la conversación principal:**
+- El patrón es `{ verCoste }`, oculto por defecto, con el rol en el controlador y la clave omitida.
+- `check` de B y F y `lint` de F repetidos aquí: exit 0.
+
+**Tests:**
+- B: 1.899 → 1.933 → 1.963.
+- F: 1.184 → 1.190 → 1.205, más 1 omitido.
+- `verify` en verde en los dos, lo ejecutó el corrector.
+
+**Decisiones de los correctores, aceptadas:**
+- `?withoutCost=true` da 403 a quien no es ADMIN.
+- Se quitan también los avisos «sin coste» (`productsWithoutCost`, `unitsWithoutCost`, `linesWithoutCost`).
+
+**Nuevo por el camino:**
+- **AUD-025** (Alto, Tier 1): `SaleOrderItem.unitCost` se esparce en las respuestas de venta. Comprobado en el servicio y el esquema; abierto sin aplicar, para preguntar al usuario.
+- Menor, sin tarea: el subtítulo de Caducidades dice «sin valor a coste» un instante mientras carga.
+- Previo, sin tarea: `price-history` documenta `product` como `productoSchema` pero devuelve la fila cruda.
+
+**ROADMAP:** 1 abierta y 24 cerradas, siguiente ID AUD-026. CHANGELOG actualizado.
+
+**Siguiente acción:** preguntar si se aplica AUD-025.

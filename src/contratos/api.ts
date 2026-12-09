@@ -82,7 +82,8 @@ export const PERMISOS = {
     "GET /products/:id/movements": TODOS,
     "GET /products/:id/movements/export": TODOS,
     "GET /products/:id/price-history": TODOS,
-    "GET /products/:id/cost-history": TODOS,
+    // AUD-023 — cada fila es un coste: solo ADMIN, como `costPrice` del producto.
+    "GET /products/:id/cost-history": SOLO_ADMIN,
     // T5-15 — los lotes de un producto y dónde está cada uno: leer, como su histórico.
     "GET /products/:id/lots": TODOS,
     "POST /products/import": SOLO_ADMIN,
@@ -629,8 +630,12 @@ export const productoSchema = z.object({
      * T5-01 — coste medio ponderado, con cuatro decimales. **`null` es desconocido, no
      * cero**: un producto que nunca se ha comprado no vale nada a coste, simplemente no se
      * sabe. Quien sume valores a coste tiene que decidir qué hace con él, no tratarlo como 0.
+     *
+     * AUD-023 — **solo ADMIN**: «el coste es del ADMIN; el precio de venta, de todos». Para los
+     * demás roles la clave no existe —ni `null`, que se leería como «sin coste», ni cero—, y la
+     * interfaz decide si pinta el coste de que llegue, no del rol.
      */
-    costPrice: importeSchema.nullable(),
+    costPrice: importeSchema.nullable().optional(),
     /**
      * T5-14 — **el total de todos los almacenes**. Lo que hay en cada uno llega en
      * `stockLevels`, en las respuestas que lo traen. El mínimo es también del total.
@@ -783,9 +788,13 @@ export const caducidadSchema = z.object({
     warehouseId: z.string(),
     warehouseName: z.string(),
     stock: z.number(),
-    /** El coste medio del producto, y `stock` por él. `null` si el producto no tiene coste. */
-    unitCost: z.number().nullable(),
-    costValue: z.number().nullable(),
+    /**
+     * El coste medio del producto, y `stock` por él. `null` si el producto no tiene coste.
+     * AUD-024 — **solo ADMIN**: para los demás roles las dos claves no existen (ni `null`, que
+     * diría «sin coste»). Ven lotes, cantidades y fechas.
+     */
+    unitCost: z.number().nullable().optional(),
+    costValue: z.number().nullable().optional(),
 });
 
 /**
@@ -815,10 +824,14 @@ export const informeDeCaducidadesSchema = z.object({
          */
         expiringCount: z.number(),
         expiredUnits: z.number(),
-        expiredCostValue: z.number(),
+        /**
+         * AUD-024 — los tres importes y `unitsWithoutCost` (el aviso de las unidades que no entran
+         * en ellos) son **solo ADMIN**: la clave no existe para los demás roles.
+         */
+        expiredCostValue: z.number().optional(),
         expiringUnits: z.number(),
-        expiringCostValue: z.number(),
-        unitsWithoutCost: z.number(),
+        expiringCostValue: z.number().optional(),
+        unitsWithoutCost: z.number().optional(),
     }),
     data: z.array(caducidadSchema),
     meta: metaPaginacionSchema,
@@ -1237,7 +1250,12 @@ export const itemOrdenCompraSchema = z.object({
     quantity: z.number(),
     /** T5-04 — lo que ha entrado de la línea entre todas sus recepciones; nunca más que `quantity`. */
     receivedQuantity: z.number(),
-    unitPrice: importeSchema,
+    /**
+     * Lo que cuesta cada unidad: **es el coste de compra**. AUD-024 — solo ADMIN. Para los demás
+     * roles la clave no existe: WAREHOUSE sigue viendo productos, cantidades y estado, que es lo
+     * que necesita para recibir. Quien edite una orden (ADMIN) lo pinta de que llegue.
+     */
+    unitPrice: importeSchema.optional(),
     createdAt: fechaSchema,
 });
 
@@ -1288,8 +1306,13 @@ export const sugerenciaReposicionSchema = z.object({
     unitsOut: z.number(),
     dailyVelocity: z.number(),
     suggestedQuantity: z.number(),
-    proposedUnitPrice: z.number().nullable(),
-    priceSource: origenPrecioSugeridoSchema.nullable(),
+    /**
+     * AUD-024 — precio propuesto y de dónde sale (el último pagado o el coste medio): **coste**, y
+     * solo ADMIN. Para los demás roles las dos claves no existen, y la fila sigue diciendo qué
+     * reponer y cuánto.
+     */
+    proposedUnitPrice: z.number().nullable().optional(),
+    priceSource: origenPrecioSugeridoSchema.nullable().optional(),
 });
 
 export const sugerenciasReposicionSchema = z.object({
@@ -1319,9 +1342,13 @@ export const resumenConteoSchema = z.object({
     withDifference: z.number(),
     unitsOver: z.number(),
     unitsShort: z.number(),
-    valueOver: z.number(),
-    valueShort: z.number(),
-    linesWithoutCost: z.number(),
+    /**
+     * AUD-024 — las diferencias valoradas a coste, y `linesWithoutCost` (las líneas que no entran
+     * en ellas): **solo ADMIN**. Quien cuenta (WAREHOUSE) ve unidades, no importes.
+     */
+    valueOver: z.number().optional(),
+    valueShort: z.number().optional(),
+    linesWithoutCost: z.number().optional(),
 });
 
 export const conteoSchema = z.object({
@@ -1355,7 +1382,8 @@ export const lineaConteoSchema = z.object({
     countedAt: fechaSchema.nullable(),
     countedByEmail: z.string().nullable(),
     adjustment: z.number().nullable(),
-    unitCost: z.number().nullable(),
+    /** El coste con el que se valoró la línea al cerrar. AUD-024 — solo ADMIN: la clave no existe para los demás. */
+    unitCost: z.number().nullable().optional(),
 });
 
 export const lineasConteoSchema = z.object({
@@ -1389,8 +1417,9 @@ export const almacenSchema = z.object({
 export const almacenConCifrasSchema = almacenSchema.extend({
     products: z.number(),
     units: z.number(),
-    costValue: z.number(),
-    unitsWithoutCost: z.number(),
+    /** AUD-024 — el valor a coste y el aviso de las unidades sin coste: solo ADMIN, la clave no existe para los demás. */
+    costValue: z.number().optional(),
+    unitsWithoutCost: z.number().optional(),
 });
 
 /** Cuántas líneas admite una transferencia: como el mostrador, una petición no es un inventario. */
@@ -1603,8 +1632,12 @@ export const totalesReporteSchema = z.object({
     costedSaleValue: z.number().optional(),
     /** Precio de venta menos coste, **sobre los productos con coste**; no sobre todos. Solo ADMIN. */
     potentialMargin: z.number().optional(),
-    /** Activos con stock y sin coste: quedan fuera de las dos cifras anteriores. */
-    productsWithoutCost: z.number(),
+    /**
+     * Activos con stock y sin coste: quedan fuera de las dos cifras anteriores. Solo ADMIN
+     * (AUD-023): es el aviso de un dato que los demás roles ya no ven, y su lista
+     * (`GET /products?withoutCost=true`) también es solo de ADMIN.
+     */
+    productsWithoutCost: z.number().optional(),
     lowStockCount: z.number(),
     /** AUD-008 — categorías del catálogo; `stockByCategory` incluye además «Sin categoría». */
     categoryCount: z.number(),

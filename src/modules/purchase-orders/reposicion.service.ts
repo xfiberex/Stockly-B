@@ -120,7 +120,7 @@ export const reposicionService = {
      * final, en vez de descartarse: el problema de reposición existe igual, y esconderlo sería
      * justo lo que la ficha prohíbe. La interfaz no deja marcarlos para generar.
      */
-    async listar(query: { page?: string; limit?: string } = {}) {
+    async listar(query: { page?: string; limit?: string } = {}, { verCoste = false }: { verCoste?: boolean } = {}) {
         const { page, limit, skip } = parsePagination(query, { defaultLimit: 25 });
         const plazoPorDefecto = Number(await settingsService.get("defaultLeadTimeDays"));
         const base = consultaBase(plazoPorDefecto);
@@ -178,7 +178,10 @@ export const reposicionService = {
                     unitsOut: salidas,
                     dailyVelocity: Math.round((salidas / DIAS_DE_VELOCIDAD) * 100) / 100,
                     suggestedQuantity: Number(f.sugerida),
-                    ...precioPropuesto(f),
+                    // AUD-024 — el precio propuesto sale del último pagado o del coste medio: es
+                    // coste, y solo ADMIN. Sin él, las dos claves no existen (ni `null`, que diría
+                    // «sin precio conocido»); la fila sigue diciendo qué reponer y cuánto.
+                    ...(verCoste && precioPropuesto(f)),
                 };
             }),
             meta: { total, page, limit, totalPages: Math.ceil(total / limit) },

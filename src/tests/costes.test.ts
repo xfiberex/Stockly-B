@@ -255,6 +255,7 @@ describe("Coste medio en la API (T5-01)", () => {
         });
     });
 
+    // AUD-023 — el historial es solo de ADMIN; que los demás roles reciben 403 está en `coste-solo-admin.test.ts`.
     describe("GET /products/:id/cost-history", () => {
         it("pagina del más reciente al más antiguo", async () => {
             const producto = await crearProducto({ data: { name: "Portátil", price: 900 } });
@@ -271,7 +272,7 @@ describe("Coste medio en la API (T5-01)", () => {
 
             const res = await request(app)
                 .get(`${PRODUCTOS}/${producto.id}/cost-history?limit=2`)
-                .set("Cookie", userCookie);
+                .set("Cookie", adminCookie);
 
             expect(res.status).toBe(200);
             expect(res.body.data.meta).toEqual({ total: 3, page: 1, limit: 2, totalPages: 2 });

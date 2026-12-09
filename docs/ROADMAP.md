@@ -185,17 +185,18 @@ esta tabla y la fila del índice; si no coinciden, manda el recuento:
 ```bash
 grep -c '^- \[ \] \*\*\[T' docs/ROADMAP.md    # abiertas: 0
 grep -c '^| T[0-9]-[0-9]* |' docs/ROADMAP.md  # cerradas: 139
-grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 2
-grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 22
+grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 1
+grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 24
 ```
 
 ---
 
 ## Tareas abiertas
 
-Dos, en el Tier 1: `AUD-023` y `AUD-024`. Las dos sacan el coste de lo que ven los roles que no
-son ADMIN, después de que el 2026-12-08 se ampliara `AUD-009` a «el coste es del ADMIN». Ese mismo
-día se abrieron y se cerraron `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
+Una, en el Tier 1: `AUD-025`, el coste de cada línea de venta, que viaja a todos los roles fuera
+del contrato. Salió al aplicar `AUD-023`. El 2026-12-08 se amplió `AUD-009` a «el coste es del
+ADMIN», y ese mismo día se abrieron y se cerraron `AUD-023` y `AUD-024`, que sacan el coste de lo
+que ven los demás roles. También `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
 repositorios) y `AUD-022` (la caché del cliente enseñaba los importes del ADMIN al siguiente
 usuario de la pestaña). Antes, `AUD-010`, `AUD-015`, `AUD-019`
 y `AUD-020`, se cerraron el 2026-11-19.
@@ -214,18 +215,18 @@ abrió `AUD-023` y `AUD-024`. Las otras nueve hipótesis, de severidad Media o B
 apartado 7 del informe.
 
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-025 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
+**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-026 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 1 | — |
-| 1 · Alto | 2 | 5 | 0 · 2 · 0 |
+| 1 · Alto | 1 | 7 | 1 · 0 · 0 |
 | 2 · Medio | 0 | 5 | — |
 | 3 · Bajo | 0 | 10 | — |
 | 4 · Propuestas | 0 | 1 | — |
-| **Total** | **2** | **22** | 0 · 2 · 0 |
+| **Total** | **1** | **24** | 1 · 0 · 0 |
 
-**Abiertas por área:** Seguridad 2 (`AUD-023`, `AUD-024`)
+**Abiertas por área:** Seguridad 1 (`AUD-025`)
 <!-- indice:fin -->
 
 ### Sin tarea: lo que hay que decidir, no consultar
@@ -256,48 +257,20 @@ decisiones de producto o mediciones sin repetir, y por eso no tienen ficha.
 
 **Decisión previa, tomada el 2026-12-08:** `AUD-009` se amplía con la regla «el coste es del ADMIN;
 el precio de venta, de todos» ([CONTEXTO.md §6](CONTEXTO.md)). Desde ese momento, cada ruta que da un
-coste a otro rol incumple una decisión tomada, y por eso estas dos tareas son de Tier 1.
+coste a otro rol incumple una decisión tomada, y por eso son de Tier 1. `AUD-023` y `AUD-024` se
+cerraron el mismo día.
 
-- [ ] **AUD-023 · El coste del catálogo, solo para ADMIN: `costPrice` del producto y su historial de costes**
-  - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Medio
-  - **Ubicación:**
-    - `costPrice` en `productoSchema` (`src/contratos/api.ts:633`), que devuelven `GET /products` y `GET /products/:id` (`PERMISOS` `api.ts:76,81`, `TODOS`), desde `src/modules/products/product.service.ts`;
-    - `GET /products/:id/cost-history` (`api.ts:85`, `TODOS`; `product.controller.ts:265`);
-    - en el front, las pantallas que pintan el coste: catálogo, ficha (`ProductDetailModal`) y avisos «sin coste».
+- [ ] **AUD-025 · Las órdenes de venta devuelven a todos los roles el coste de cada línea (`unitCost`), fuera del contrato**
+  - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Bajo
+  - **Ubicación:** `src/modules/sale-orders/sale-orders.service.ts:21-34` (`ORDER_INCLUDE` trae las líneas con todas sus columnas) y `:43-57` (`aRespuesta` las esparce con `...item`). `SaleOrderItem.unitCost` (`prisma/schema.prisma:558`) es el coste congelado al enviar, para el margen realizado. Sale por `GET /sale-orders`, `GET /sale-orders/:id` y la respuesta de la venta de mostrador, con `PERMISOS` `TODOS` y `MOSTRADOR`, aunque **no está en `itemOrdenVentaSchema`**: el contrato no lo declara y el front no lo pinta, pero viaja.
+  - **Cómo salió:** al aplicar `AUD-023` (2026-12-08), leyendo el código; la conversación principal lo comprobó en el servicio y en el esquema. No se ha reproducido con una petición.
   - **Qué hacer:**
-    - Con el patrón de `AUD-009` y `AUD-015`: el servidor **no envía** `costPrice` a quien no es ADMIN (la clave no existe; no va a `null` ni a cero), con el rol de `req.userRole`.
-    - En el contrato, `costPrice` pasa a `.optional()`. Se regenera con `pnpm contratos:generar` y se hace commit en los dos repositorios.
-    - `GET /products/:id/cost-history` pasa a `SOLO_ADMIN` en `PERMISOS`, no con una lista de roles junto a la ruta.
-    - El front pinta la columna y el campo solo si el dato llega, sin suponer el rol.
-    - Comprobar `GET /products/export` y `/products/labels` (`PRODUCT_EXPORT_SELECT`, `product.service.ts:117`): hoy parece que no llevan coste; si lo llevan, el mismo trato.
-    - El aviso «N productos sin coste» del catálogo sigue teniendo sentido para ADMIN; para los demás, ni se calcula.
-  - **Criterio de aceptación:**
-    - Tests de B por rol (WAREHOUSE, USER y SELLER) en las dos rutas de lectura: la respuesta valida contra el contrato y no tiene la clave `costPrice`; para ADMIN, sí.
-    - `cost-history` da 403 a los demás roles.
-    - Un test del front: sin `costPrice` no se pinta la columna.
-    - Tests **falsificados**. `pnpm verify` en verde en los dos repositorios.
+    - Quitar `unitCost` de cada línea en `aRespuesta` para **todos** los roles: no está en el contrato, y el margen realizado ya lo sirve `/reports` a ADMIN.
+    - Si alguna pantalla de ADMIN lo necesitara, declararlo `.optional()` con el patrón de `AUD-023`.
+    - Mejor aún, que `aRespuesta` construya la línea con los campos del contrato en vez de esparcir la fila, para que una columna nueva no se filtre igual.
+  - **Criterio de aceptación:** test de B por rol (incluido ADMIN, si se quita para todos) en lista, detalle y venta de mostrador: ninguna línea tiene la clave `unitCost`, y la respuesta valida contra el contrato. Falsificado. `pnpm verify` en verde.
   - **Depende de:** ninguna
-  - **Origen:** revisión de cambios 2026-12-08, H-01 · [informe](auditoria/2026-12-08-pr/INFORME.md)
-
-- [ ] **AUD-024 · El coste fuera del catálogo, solo para ADMIN: órdenes de compra, almacenes, conteos y caducidades**
-  - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Medio
-  - **Ubicación:**
-    - `unitPrice` de cada línea de compra (es el coste de compra) en `itemOrdenCompraSchema` (`api.ts:1227`), por `GET /purchase-orders` y `/:id` (`TODOS`);
-    - `costValue` en `almacenConCifrasSchema` (`api.ts:~1392`), por `GET /warehouses/summary` (`TODOS`);
-    - `unitCost` en `lineaConteoSchema` (`api.ts:~1358`), por `GET /inventory-counts/:id/lines` (`TODOS`). **No estaba en H-01**: salió al preparar esta ficha;
-    - `unitCost`, `costValue`, `expiredCostValue` y `expiringCostValue` en `GET /reports/expiring` (`api.ts:787-820`; `reports.caducidades.ts:89,98-100,115`). Es la que `CONTEXTO.md` §6 dejaba pendiente.
-  - **Qué hacer:**
-    - El mismo patrón que `AUD-023`: claves omitidas para quien no es ADMIN y `.optional()` en el contrato.
-    - En compras, WAREHOUSE sigue viendo productos, cantidades pedidas y recibidas, y estado, que es lo que usa para recibir (`POST /purchase-orders/:id/receipts`).
-    - En caducidades, los demás roles ven lotes, cantidades y fechas, sin valoración.
-    - `GET /purchase-orders/suggestions` (`TODOS`): comprobar si da importes; si los da, el mismo trato.
-    - Front: las columnas de coste e importe, solo si llegan.
-  - **Criterio de aceptación:**
-    - Tests de B por rol en las cuatro rutas, contra el contrato y sin las claves de coste para quien no es ADMIN.
-    - Tests del front para compras y caducidades.
-    - Falsificados. `pnpm verify` en verde en los dos repositorios.
-  - **Depende de:** ninguna. Comparte patrón con `AUD-023`; si se hacen en la misma tanda, primero `AUD-023`.
-  - **Origen:** revisión de cambios 2026-12-08, H-01 · [informe](auditoria/2026-12-08-pr/INFORME.md)
+  - **Origen:** aplicación de `AUD-023`, 2026-12-08
 
 ## Tier 2 · Medio
 
@@ -574,3 +547,5 @@ etiqueta—; el estado activo de las categorías y la casilla «Mantener sesión
 | AUD-020 | Tier 4 · Diseño y producto: una pantalla propia para «pendiente de aprobación» y una invitación que diga quién invita | 2026-11-19 | **Decisiones del propietario (2026-11-19):** la pantalla **sustituye** al aviso del login, y de quien invita se enseña **el nombre y el negocio**, no el correo. **Pendiente:** con `ACCOUNT_PENDING_APPROVAL`, `LoginPage` pinta `EsperaDeAprobacion` —reloj, qué falta, quién lo decide, a quién preguntar y «Cuenta: …»—, sin el formulario, con el foco y el título de la pestaña en «Tu cuenta espera aprobación»; «Volver al inicio de sesión» deja lo escrito. **Invitación:** columna `users.invitedById` (migración `20261119120000_aud_020_quien_invita`, `ON DELETE SET NULL`) que guarda `POST /users`; el correo dice «Ana te ha invitado a Ferretería López» (sin negocio, la marca; sin quien invita, el texto de antes) y `POST /auth/reset-password/check` devuelve `invitation: { inviterName, businessName }` **solo si la cuenta nació de una invitación y aún no está verificada**: un «olvidé» posterior ya no se presenta como invitación. La pantalla dice «X te ha invitado a N.» (sin negocio, «a su equipo en Stockly») y, en su línea, «Entrarás con …»; el foco va al título para que el lector lo lea antes del campo, y la salida dice «Ya tengo contraseña: iniciar sesión». **Comprobado:** backend, seis tests nuevos en `invitacion.test.ts` (se guarda quién invita y no sale en la respuesta; correo con el negocio y escapado; la comprobación sin el correo de quien invita; `businessName` nulo; usada, ya no es invitación; un restablecer normal sin `invitation`), `pnpm verify` en verde (1899); frontend, tests de la pantalla de espera, la vuelta con el correo, la invitación con y sin negocio, el foco y la salida; en el navegador las dos pantallas a 1280 y 390 px. **Crítica del bloque Acceso (2026-11-19, dual-agent): 30/40, sin P1** (criterio: no bajar de 29,3); sus tres P2 —un correo largo desbordaba la tarjeta a 390 px, el lector se saltaba quién invita, la frase forzada— se arreglaron al cerrarla. **Sin comprobar:** el correo de invitación real (no hay SMTP en el PC; el texto lo comprueban los tests sobre el transporte simulado). **Queda en «Sin tarea»:** el estado de espera se pierde al recargar. |
 | AUD-021 | Tier 2 · Seguridad: devolver a verde el paso `auditoria` de los dos repositorios (`cross-spawn` 7.0.6 en el backend y `react-router` 7.18.2 en el frontend; revisión de cambios del 2026-12-08) | 2026-12-08 | **Medio y no Alto**, por la verificación independiente: nada de lo vulnerable se alcanza en producción (`cross-spawn` solo en Windows y podado de la imagen; los avisos de `react-router` son de SSR). Lo que pesaba era `verify` en rojo. **B:** `cross-spawn` 7.0.6 → 7.1.2 con `pnpm update --depth 100 cross-spawn`, transitiva de `foreground-child`, dentro de `^7.0.6` y sin `overrides`. **F:** `react-router-dom` y `react-router` 7.18.2 → 7.18.7 con `pnpm update react-router-dom`. pnpm subió el suelo a `^7.18.7` en `package.json` y se devolvió a `^7.18.2` (`--frozen-lockfile` al día). Solo cambian los lockfiles. `pnpm verify` sale con 0 en los dos: B 1899 tests, F 1182 (+1 omitido); `auditoria`, 0 avisos de producción. |
 | AUD-022 | Tier 2 · Seguridad: vaciar la caché del cliente al cerrar e iniciar sesión — el siguiente usuario de la misma pestaña veía los importes del ADMIN (H-02 de la revisión de cambios del 2026-12-08, confirmada en el navegador) | 2026-12-08 | `useLogout` y `useLogin` hacen `qc.clear()` en vez de tocar solo la clave `user`, y la salida forzada de `axios.ts` (refresh fallido y 401) también, por coherencia: ahí `window.location.replace` ya recargaba. Sin parpadeo hacia `/auth/login`: `LoginPage` no observa `user`, y `ProtectedRoute` espera con spinner a que se vuelva a pedir. **Test nuevo** `src/tests/auth/vaciarCache.test.tsx` (2): siembra la caché de un ADMIN con importes y comprueba que logout y login la dejan vacía; **falsificado** (con `removeQueries` de `user` fallan los dos). **Navegador:** el mismo recorrido que lo confirmó —ADMIN en Reportes, cierra sesión, WAREHOUSE entra y pulsa Reportes— ya no enseña importes en ningún momento (`MutationObserver`) y vuelve a pedir `/reports`; [antes](auditoria/2026-12-08-pr/evidencias/h02-warehouse-ve-importes-admin.png) y [después](auditoria/2026-12-08-pr/evidencias/aud-022-despues-warehouse-sin-importes.png). `pnpm verify` de F con 0: 1184 tests (+1 omitido). Quedan con `removeQueries` de `user` `useUpdatePassword` y `useUpdateProfile`, que no cambian de usuario. |
+| AUD-023 | Tier 1 · Seguridad: el coste del catálogo, solo para ADMIN — `costPrice` del producto y su historial de costes (decisión del 2026-12-08 sobre H-01: «el coste es del ADMIN; el precio de venta, de todos») | 2026-12-08 | **B:** `productService` recibe `{ verCoste }` —**oculto por defecto**: una ruta nueva que olvide pedirlo no filtra— y quita la clave con `segunCoste()`; el controlador lo calcula con `req.userRole === "ADMIN"`. Lo aplican lista, ficha, `lookup`, movimientos (el `product` anidado), historial de precios y la respuesta del movimiento manual, que ve WAREHOUSE. `cost-history` pasa a `SOLO_ADMIN`; `?withoutCost=true` da 403 a los demás (decisión del corrector: el filtro dejaba descubrir qué productos no tienen coste), y `productsWithoutCost` del resumen va solo con los importes. Exportación y etiquetas no llevaban coste. **F:** la ficha y la cabecera de movimientos pintan el coste —y la pestaña de su historial, que ni se pide— solo si `costPrice` llega; el formulario de ADMIN usa `!= null` para no borrar un coste que no vino. **Tests:** `coste-solo-admin.test.ts` (34, `describe.each` por WAREHOUSE, USER y SELLER, contra el contrato) y 6 en F; **falsificados** (recorte, `SOLO_ADMIN`, guarda de `withoutCost` y guardas del front). `pnpm verify` con 0 en los dos: B 1933, F 1190 (+1 omitido). Al hacerla salió `AUD-025`. |
+| AUD-024 | Tier 1 · Seguridad: el coste fuera del catálogo, solo para ADMIN — órdenes de compra, reposición sugerida, almacenes, conteos y caducidades (decisión del 2026-12-08 sobre H-01) | 2026-12-08 | El patrón de `AUD-023` —`{ verCoste }` **oculto por defecto**, rol en el controlador, la clave no existe, `.optional()` en el contrato— en: **compras**, `items[].unitPrice` en lista, detalle y la orden que devuelve `POST /:id/receipts` (WAREHOUSE recibe por cantidades); **sugerencias**, `proposedUnitPrice` y `priceSource`; **almacenes**, `costValue`; **conteos**, `unitCost` de las líneas y `valueOver`/`valueShort` del resumen, en las siete salidas (lista, ficha, líneas, crear, contar, cerrar y cancelar); **caducidades**, `unitCost`, `costValue` y los importes del resumen. También los avisos de lo que no tiene coste (`unitsWithoutCost`, `linesWithoutCost`), como `productsWithoutCost` en `AUD-023`: decían qué productos no lo tienen. **F:** columnas, totales y tarjetas de importe solo si el dato llega; textos nuevos en `es` y `en` («Sobrante (uds.)», el subtítulo sin valoración). **Tests:** `coste-solo-admin-operativo.test.ts` (30: por rol contra el contrato, ADMIN con valores, y WAREHOUSE recibiendo y cerrando un conteo sin coste) y 15 en F; **falsificados** (11 recortes en B, 7 en F). `pnpm verify` con 0 en los dos: B 1963, F 1205 (+1 omitido). Pendiente menor: el subtítulo de Caducidades dice «sin valor a coste» un instante mientras carga, también a ADMIN. |

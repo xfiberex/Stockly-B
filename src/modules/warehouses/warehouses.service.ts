@@ -58,10 +58,20 @@ export const warehousesService = {
         return prisma.warehouse.findMany({ orderBy: [{ isDefault: "desc" }, { name: "asc" }] });
     },
 
-    /** Los mismos, con lo que guarda cada uno: la pantalla de almacenes. */
-    async getResumen() {
+    /**
+     * Los mismos, con lo que guarda cada uno: la pantalla de almacenes.
+     *
+     * AUD-024 — `costValue` es un valor a coste y `unitsWithoutCost`, el aviso de lo que no entra
+     * en él: «el coste es del ADMIN». Los demás roles ven productos y unidades, y las dos claves
+     * **no existen** (ni cero, que diría «no vale nada»). Lo decide el controlador, por el rol, y
+     * por defecto no se ve.
+     */
+    async getResumen({ verCoste = false }: { verCoste?: boolean } = {}) {
         const [almacenes, cifras] = await Promise.all([warehousesService.getAll(), cifrasPorAlmacen()]);
-        return almacenes.map((a) => ({ ...a, ...(cifras.get(a.id) ?? SIN_CIFRAS) }));
+        return almacenes.map((a) => {
+            const { costValue, unitsWithoutCost, ...unidades } = cifras.get(a.id) ?? SIN_CIFRAS;
+            return { ...a, ...unidades, ...(verCoste && { costValue, unitsWithoutCost }) };
+        });
     },
 
     async getById(id: string) {

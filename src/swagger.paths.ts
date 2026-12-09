@@ -291,10 +291,11 @@ export const rutasAdicionales: Record<string, Ruta> = {
     "/products/{id}/cost-history": {
         get: {
             tags: ["Products"], summary: "Historial de cambios de coste medio (T5-01)",
-            description: "Del más reciente al más antiguo. Cada recepción de compra que cambia el coste medio deja una fila, igual que cada edición manual.",
+            description: "Del más reciente al más antiguo. Cada recepción de compra que cambia el coste medio deja una fila, igual que cada edición manual. **Solo ADMIN** (AUD-023): el coste no lo ven los demás roles.",
             parameters: [PARAM_ID, ...PARAMS_PAGINA],
             responses: {
                 "200": JSON_OK({ $ref: "#/components/schemas/CostHistoryPage" }, "Página del historial"),
+                "403": ERROR("Requiere rol ADMIN"),
                 "404": ERROR("Producto no encontrado"),
             },
         },

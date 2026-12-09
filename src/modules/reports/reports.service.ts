@@ -571,7 +571,6 @@ export const reportsService = {
                 totalProducts,
                 activeProducts,
                 inactiveProducts: totalProducts - activeProducts,
-                productsWithoutCost,
                 lowStockCount,
                 categoryCount,
             },
@@ -594,6 +593,9 @@ export const reportsService = {
                 inventoryCostValue,
                 costedSaleValue,
                 potentialMargin: costedSaleValue - inventoryCostValue,
+                // AUD-023 — el aviso «N productos sin coste» es del ADMIN, como el coste: sin
+                // importes, la clave no existe (ni a cero, que diría «todos tienen coste»).
+                productsWithoutCost,
             },
             stockByCategory: porCategoria.map((c) => ({
                 name: c.name,

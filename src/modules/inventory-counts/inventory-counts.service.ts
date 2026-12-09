@@ -42,6 +42,16 @@ type Resumen = {
     linesWithoutCost: number;
 };
 
+/**
+ * AUD-024 — la valoración de las diferencias (`valueOver`, `valueShort`), el coste de cada línea
+ * (`unitCost`) y el aviso de las líneas que no entran en ella (`linesWithoutCost`) son **coste**:
+ * «el coste es del ADMIN». WAREHOUSE cuenta —necesita lo esperado y lo contado, en unidades— y
+ * esas claves **no existen** para él (ni cero, que diría «no hay diferencia de valor»).
+ *
+ * Lo decide quien llama —el controlador, por `req.userRole`— y **por defecto no se ve**.
+ */
+type OpcionesDeCoste = { verCoste?: boolean };
+
 const RESUMEN_VACIO: Resumen = {
     lines: 0, counted: 0, uncounted: 0, withDifference: 0,
     unitsOver: 0, unitsShort: 0, valueOver: 0, valueShort: 0, linesWithoutCost: 0,
@@ -88,7 +98,8 @@ const CONTEO_INCLUDE = {
 
 type ConteoConCategoria = Prisma.InventoryCountGetPayload<{ include: typeof CONTEO_INCLUDE }>;
 
-function conResumen(conteo: ConteoConCategoria, resumen: Resumen | undefined) {
+function conResumen(conteo: ConteoConCategoria, resumen: Resumen | undefined, verCoste: boolean) {
+    const { valueOver, valueShort, linesWithoutCost, ...unidades } = resumen ?? RESUMEN_VACIO;
     return {
         id: conteo.id,
         status: conteo.status,
@@ -99,7 +110,7 @@ function conResumen(conteo: ConteoConCategoria, resumen: Resumen | undefined) {
         closedByEmail: conteo.closedByEmail,
         createdAt: conteo.createdAt,
         closedAt: conteo.closedAt,
-        summary: resumen ?? RESUMEN_VACIO,
+        summary: { ...unidades, ...(verCoste && { valueOver, valueShort, linesWithoutCost }) },
     };
 }
 
@@ -109,7 +120,7 @@ const LINEA_INCLUDE = {
 
 type LineaConProducto = Prisma.InventoryCountLineGetPayload<{ include: typeof LINEA_INCLUDE }>;
 
-function aLinea(linea: LineaConProducto) {
+function aLinea(linea: LineaConProducto, verCoste: boolean) {
     const contada = linea.countedQuantity !== null && linea.expectedQuantity !== null;
     return {
         id: linea.id,
@@ -123,7 +134,7 @@ function aLinea(linea: LineaConProducto) {
         countedAt: linea.countedAt,
         countedByEmail: linea.countedByEmail,
         adjustment: linea.adjustment,
-        unitCost: linea.unitCost === null ? null : Number(linea.unitCost),
+        ...(verCoste && { unitCost: linea.unitCost === null ? null : Number(linea.unitCost) }),
     };
 }
 
@@ -143,7 +154,7 @@ async function bloquearAbierta(tx: Tx, id: string) {
 }
 
 export const inventoryCountsService = {
-    async getAll(query: Record<string, string | undefined>) {
+    async getAll(query: Record<string, string | undefined>, { verCoste = false }: OpcionesDeCoste = {}) {
         const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
         const status = filtroDeEnum($Enums.InventoryCountStatus, query.status, "status");
         const warehouseId = await almacenDelFiltro(query.warehouseId);
@@ -156,15 +167,15 @@ export const inventoryCountsService = {
         const cifras = await resumenes(conteos.map((c) => c.id));
 
         return {
-            data: conteos.map((c) => conResumen(c, cifras.get(c.id))),
+            data: conteos.map((c) => conResumen(c, cifras.get(c.id), verCoste)),
             meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
         };
     },
 
-    async getById(id: string) {
+    async getById(id: string, { verCoste = false }: OpcionesDeCoste = {}) {
         const conteo = await prisma.inventoryCount.findUnique({ where: { id }, include: CONTEO_INCLUDE });
         if (!conteo) throw new HttpError(404, "Conteo no encontrado", "INVENTORY_COUNT_NOT_FOUND");
-        return conResumen(conteo, (await resumenes([id])).get(id));
+        return conResumen(conteo, (await resumenes([id])).get(id), verCoste);
     },
 
     /**
@@ -173,7 +184,7 @@ export const inventoryCountsService = {
      * cifra para la misma estantería y el segundo cierre ajustaría otra vez lo que el primero
      * ya corrigió.
      */
-    async create(dto: CreateInventoryCountInput, email: string | undefined) {
+    async create(dto: CreateInventoryCountInput, email: string | undefined, { verCoste = false }: OpcionesDeCoste = {}) {
         const categoryId = dto.categoryId ?? null;
 
         const id = await prisma.$transaction(async (tx) => {
@@ -219,10 +230,10 @@ export const inventoryCountsService = {
             return conteo.id;
         }, PLAZO_DE_CIERRE);
 
-        return inventoryCountsService.getById(id);
+        return inventoryCountsService.getById(id, { verCoste });
     },
 
-    async getLines(id: string, query: Record<string, string | undefined>) {
+    async getLines(id: string, query: Record<string, string | undefined>, { verCoste = false }: OpcionesDeCoste = {}) {
         const conteo = await prisma.inventoryCount.findUnique({ where: { id }, select: { status: true } });
         if (!conteo) throw new HttpError(404, "Conteo no encontrado", "INVENTORY_COUNT_NOT_FOUND");
 
@@ -264,7 +275,7 @@ export const inventoryCountsService = {
         ]);
 
         return {
-            data: lineas.map(aLinea),
+            data: lineas.map((l) => aLinea(l, verCoste)),
             meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
         };
     },
@@ -274,7 +285,7 @@ export const inventoryCountsService = {
      * cifra: es el stock —el del almacén de la sesión— contra el que se comparará al cerrar.
      * Volver a contar sobrescribe los dos.
      */
-    async recordLines(id: string, dto: RecordInventoryCountLinesInput, email: string | undefined) {
+    async recordLines(id: string, dto: RecordInventoryCountLinesInput, email: string | undefined, { verCoste = false }: OpcionesDeCoste = {}) {
         const productIds = dto.items.map((i) => i.productId);
 
         const lineas = await prisma.$transaction(async (tx) => {
@@ -320,7 +331,7 @@ export const inventoryCountsService = {
             });
         });
 
-        return lineas.map(aLinea);
+        return lineas.map((l) => aLinea(l, verCoste));
     },
 
     /**
@@ -329,7 +340,7 @@ export const inventoryCountsService = {
      * producto en negativo —se contaron 8 de 10 y después se vendieron 9—, no se cierra nada: ese
      * producto hay que volver a contarlo.
      */
-    async close(id: string, email: string | undefined) {
+    async close(id: string, email: string | undefined, { verCoste = false }: OpcionesDeCoste = {}) {
         const { ajustes, sinContar, alertas } = await prisma.$transaction(async (tx) => {
             const { warehouseId } = await bloquearAbierta(tx, id);
 
@@ -391,11 +402,11 @@ export const inventoryCountsService = {
         // Fuera de la transacción: el correo no puede deshacer un cierre ya guardado.
         for (const a of alertas) dispararAlertaStock(a);
 
-        return { conteo: await inventoryCountsService.getById(id), ajustes, sinContar };
+        return { conteo: await inventoryCountsService.getById(id, { verCoste }), ajustes, sinContar };
     },
 
     /** Cancelar no mueve nada: las cifras anotadas se conservan para consulta. */
-    async cancel(id: string, email: string | undefined) {
+    async cancel(id: string, email: string | undefined, { verCoste = false }: OpcionesDeCoste = {}) {
         await prisma.$transaction(async (tx) => {
             await bloquearAbierta(tx, id);
             await tx.inventoryCount.update({
@@ -403,6 +414,6 @@ export const inventoryCountsService = {
                 data: { status: "CANCELLED", closedAt: new Date(), closedByEmail: email ?? null },
             });
         });
-        return inventoryCountsService.getById(id);
+        return inventoryCountsService.getById(id, { verCoste });
     },
 };

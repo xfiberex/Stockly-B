@@ -23,12 +23,13 @@ const CONTEOS = "/api/v1/inventory-counts";
 describe("Conteo físico de inventario (T5-07)", () => {
     let almacen: string;
     let usuario: string;
+    let admin: string;
 
     beforeAll(async () => {
         await cleanDb();
         almacen = getAuthCookie((await createUser({ email: "cf_almacen@example.com", role: "WAREHOUSE" })).id);
         usuario = getAuthCookie((await createUser({ email: "cf_user@example.com", role: "USER" })).id);
-        await createUser({ email: "cf_admin@example.com", role: "ADMIN" });
+        admin = getAuthCookie((await createUser({ email: "cf_admin@example.com", role: "ADMIN" })).id);
     });
 
     afterEach(async () => {
@@ -256,7 +257,8 @@ describe("Conteo físico de inventario (T5-07)", () => {
                 { productId: sobra.id, countedQuantity: 14 },
             ]);
 
-            const abierta = (await request(app).get(`${CONTEOS}/${id}`).set("Cookie", usuario)).body.data.summary;
+            // AUD-024 — la valoración es coste, y el coste es del ADMIN: se lee como ADMIN.
+            const abierta = (await request(app).get(`${CONTEOS}/${id}`).set("Cookie", admin)).body.data.summary;
             expect(abierta).toEqual({
                 lines: 3, counted: 3, uncounted: 0, withDifference: 3,
                 unitsOver: 4, unitsShort: 3, valueOver: 10, valueShort: 8, linesWithoutCost: 1,
@@ -265,9 +267,9 @@ describe("Conteo físico de inventario (T5-07)", () => {
             await cerrar(id);
             await prisma.product.update({ where: { id: conCoste.id }, data: { costPrice: 100 } });
 
-            const cerrada = (await request(app).get(`${CONTEOS}/${id}`).set("Cookie", usuario)).body.data.summary;
+            const cerrada = (await request(app).get(`${CONTEOS}/${id}`).set("Cookie", admin)).body.data.summary;
             expect(cerrada.valueShort).toBe(8);
-            const linea = (await request(app).get(`${CONTEOS}/${id}/lines?filter=difference`).set("Cookie", usuario)).body.data.data
+            const linea = (await request(app).get(`${CONTEOS}/${id}/lines?filter=difference`).set("Cookie", admin)).body.data.data
                 .find((l: { name: string }) => l.name === "Con coste");
             expect(linea).toMatchObject({ adjustment: -2, unitCost: 4 });
         });

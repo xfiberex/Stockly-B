@@ -13,8 +13,10 @@ import type {
 export const purchaseOrderController = {
     async getAllOrders(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
+            // AUD-024 — el precio de las líneas es coste: solo ADMIN. Lo decide el rol, aquí.
             const orders = await purchaseOrderService.getAll(
                 req.query as { page?: string; limit?: string; status?: string },
+                { verCoste: req.userRole === "ADMIN" },
             );
             res.json({ success: true, message: "Órdenes obtenidas exitosamente", data: orders });
         } catch (error) {
@@ -24,7 +26,7 @@ export const purchaseOrderController = {
 
     async getOrderById(req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> {
         try {
-            const order = await purchaseOrderService.getById(req.params.id);
+            const order = await purchaseOrderService.getById(req.params.id, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Orden obtenida exitosamente", data: order });
         } catch (error) {
             next(error);
@@ -75,7 +77,7 @@ export const purchaseOrderController = {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const order = await purchaseOrderService.receive(req.params.id, req.body);
+            const order = await purchaseOrderService.receive(req.params.id, req.body, { verCoste: req.userRole === "ADMIN" });
             await auditService.log(
                 { userId: req.userId, userEmail: req.userEmail },
                 "ORDER_RECEIVE", "PurchaseOrder", req.params.id,
@@ -90,7 +92,7 @@ export const purchaseOrderController = {
     /** T5-05 — lo que la fórmula de reposición propone pedir, paginado. */
     async getSuggestions(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const sugerencias = await reposicionService.listar(req.query as { page?: string; limit?: string });
+            const sugerencias = await reposicionService.listar(req.query as { page?: string; limit?: string }, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Sugerencias de reposición obtenidas", data: sugerencias });
         } catch (error) {
             next(error);

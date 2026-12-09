@@ -400,6 +400,11 @@ repositorios**, `Stockly-B` y `Stockly-F`. Entre paréntesis va la tarea del
   `cross-spawn` 7.1.2 en el backend (transitiva de `prisma`) y `react-router` 7.18.7 en el
   frontend, los dos dentro de su rango; ninguno se alcanzaba en producción, pero tenían `verify` en
   rojo.
+- **El coste, solo para el administrador** (`AUD-023`, `AUD-024`). Los roles Almacén, Consulta y
+  Vendedor ya no ven el coste de ningún producto: ni en la ficha ni en su historial de costes, ni
+  en el precio de las compras, el valor a coste de los almacenes, la valoración de un conteo o la
+  de las caducidades. Siguen viendo productos, cantidades, estados y precios de venta, que es lo
+  que usan para recibir, contar y vender.
 - Al cerrar sesión, quien entraba después en la misma pestaña veía en **Reportes** los importes
   del administrador anterior (valor a coste, márgenes) aunque su rol no los tuviera (`AUD-022`).
   Ahora cerrar o iniciar sesión vacía todo lo que la aplicación guardaba de la sesión anterior.

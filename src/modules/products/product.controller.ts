@@ -13,7 +13,9 @@ export const productController = {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const result = await productService.getProducts(req.query);
+            // AUD-023 — el coste del producto, solo para ADMIN. Lo decide el rol, aquí, y no el
+            // cliente: la ruta está abierta a todos.
+            const result = await productService.getProducts(req.query, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Productos obtenidos exitosamente", data: result });
         } catch (error) {
             next(error);
@@ -26,7 +28,7 @@ export const productController = {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const product = await productService.getById(req.params.id);
+            const product = await productService.getById(req.params.id, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Producto obtenido exitosamente", data: product });
         } catch (error) {
             next(error);
@@ -39,7 +41,7 @@ export const productController = {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const product = await productService.getByCode(req.query.code);
+            const product = await productService.getByCode(req.query.code, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Producto obtenido exitosamente", data: product });
         } catch (error) {
             next(error);
@@ -143,7 +145,7 @@ export const productController = {
         try {
             // T4-15: la query trae página y filtros. Sin ella el listado devolvía el
             // histórico entero, y con un producto de 100 000 movimientos eso tumbaba la API.
-            const result = await productService.getMovements(req.params.id, req.query);
+            const result = await productService.getMovements(req.params.id, req.query, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Movimientos obtenidos exitosamente", data: result });
         } catch (error) {
             next(error);
@@ -225,7 +227,7 @@ export const productController = {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const product = await productService.createManualMovement(req.params.id, req.body);
+            const product = await productService.createManualMovement(req.params.id, req.body, { verCoste: req.userRole === "ADMIN" });
             await auditService.log(
                 { userId: req.userId, userEmail: req.userEmail },
                 "STOCK_MOVEMENT", "Product", req.params.id,
@@ -274,7 +276,7 @@ export const productController = {
         next: NextFunction,
     ): Promise<void> {
         try {
-            const result = await productService.getPriceHistory(req.params.id);
+            const result = await productService.getPriceHistory(req.params.id, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Historial de precios obtenido", data: result });
         } catch (error) {
             next(error);

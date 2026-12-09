@@ -120,7 +120,7 @@ export const reportsController = {
 
     async getExpiring(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const informe = await caducidadesService.informe(req.query as Record<string, string>);
+            const informe = await caducidadesService.informe(req.query as Record<string, string>, { verCoste: req.userRole === "ADMIN" });
             res.json({ success: true, message: "Informe de caducidades obtenido", data: informe });
         } catch (error) {
             next(error);

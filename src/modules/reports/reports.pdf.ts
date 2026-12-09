@@ -225,9 +225,9 @@ export function renderReportPdf(doc: Doc, summary: ReportSummary, generatedAt: s
             y,
         );
     }
-    if (importes && totals.productsWithoutCost > 0) {
+    if (importes && (totals.productsWithoutCost ?? 0) > 0) {
         doc.font("Helvetica").fontSize(8).fillColor(MUTED).text(
-            `${int(summary.totals.productsWithoutCost)} productos con stock no tienen coste: no suman ni al valor a coste ni al margen potencial.`,
+            `${int(totals.productsWithoutCost ?? 0)} productos con stock no tienen coste: no suman ni al valor a coste ni al margen potencial.`,
             MARGIN, y, { width: CONTENT_W, lineBreak: false },
         );
         y += 12;

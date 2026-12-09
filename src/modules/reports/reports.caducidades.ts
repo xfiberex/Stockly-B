@@ -63,7 +63,15 @@ interface Fila {
 }
 
 export const caducidadesService = {
-    async informe(query: { days?: unknown; warehouseId?: unknown; expired?: unknown; page?: string; limit?: string }): Promise<InformeDeCaducidades> {
+    /**
+     * AUD-024 — la valoración (`unitCost`, `costValue` y los importes del resumen) es coste, y
+     * «el coste es del ADMIN». Sin `verCoste` esas claves **no existen** —ni `null`, ni cero— y
+     * quedan lotes, cantidades y fechas. Lo decide el controlador, por el rol, y por defecto no se ve.
+     */
+    async informe(
+        query: { days?: unknown; warehouseId?: unknown; expired?: unknown; page?: string; limit?: string },
+        { verCoste = false }: { verCoste?: boolean } = {},
+    ): Promise<InformeDeCaducidades> {
         const days = diasDelFiltro(query.days) ?? (await diasDeAvisoDeCaducidad());
         const soloCaducado = soloCaducadoDelFiltro(query.expired);
         const warehouseId = await almacenDelFiltro(query.warehouseId);
@@ -103,7 +111,7 @@ export const caducidadesService = {
         ]);
         const { total, ...summary } = totales!;
 
-        const data: Caducidad[] = filas.map((f) => {
+        const data: Caducidad[] = filas.map(({ unitCost, ...f }) => {
             const expiresAt = aDia(f.expiresAt);
             const daysLeft = diasHasta(expiresAt, hoy);
             return {
@@ -111,18 +119,26 @@ export const caducidadesService = {
                 expiresAt,
                 daysLeft,
                 expired: daysLeft < 0,
-                // Redondeado a céntimos: es un importe que se lee, no uno con el que se sigue operando.
-                costValue: f.unitCost === null ? null : Math.round(f.stock * f.unitCost * 100) / 100,
+                ...(verCoste && {
+                    unitCost,
+                    // Redondeado a céntimos: es un importe que se lee, no uno con el que se sigue operando.
+                    costValue: unitCost === null ? null : Math.round(f.stock * unitCost * 100) / 100,
+                }),
             };
         });
+
+        const { expiredCostValue, expiringCostValue, unitsWithoutCost, ...cifras } = summary;
 
         return {
             today: hoy,
             days,
             summary: {
-                ...summary,
-                expiredCostValue: Math.round(summary.expiredCostValue * 100) / 100,
-                expiringCostValue: Math.round(summary.expiringCostValue * 100) / 100,
+                ...cifras,
+                ...(verCoste && {
+                    expiredCostValue: Math.round(expiredCostValue! * 100) / 100,
+                    expiringCostValue: Math.round(expiringCostValue! * 100) / 100,
+                    unitsWithoutCost,
+                }),
             },
             data,
             meta: { total, page, limit, totalPages: Math.ceil(total / limit) },

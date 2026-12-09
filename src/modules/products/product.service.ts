@@ -187,14 +187,40 @@ function conClaseAbc<T extends { abc: { abcClass: $Enums.AbcClass } | null }>(pr
 
 const CON_CLASE_ABC = { ...PRODUCT_INCLUDE, abc: { select: { abcClass: true } } } as const;
 
+/**
+ * AUD-023 — el coste medio es del ADMIN («el precio de venta, de todos»). Los demás roles reciben
+ * el producto **sin la clave `costPrice`**: ni `null`, que se leería como «sin coste conocido», ni
+ * cero. El contrato lo declara `.optional()`, y la interfaz pinta el coste de que llegue.
+ *
+ * Lo decide quien llama —el controlador, por `req.userRole`— y **por defecto no se ve**: una ruta
+ * nueva que se olvide de pedirlo no filtra nada.
+ */
+type OpcionesDeCoste = { verCoste?: boolean };
+
+function sinCoste<T extends { costPrice?: unknown }>(producto: T): Omit<T, "costPrice"> {
+    const { costPrice: _coste, ...resto } = producto;
+    return resto;
+}
+
+function segunCoste<T extends { costPrice?: unknown }>(producto: T, verCoste: boolean): T | Omit<T, "costPrice"> {
+    return verCoste ? producto : sinCoste(producto);
+}
+
 /** El error de una salida que no cabe en lo que hay: el mismo para la manual y para la edición. */
 function stockNoPuedeQuedarNegativo(): HttpError {
     return new HttpError(400, "El stock no puede quedar negativo", "STOCK_CANNOT_BE_NEGATIVE");
 }
 
 export const productService = {
-    async getProducts(query: ProductQuery) {
+    async getProducts(query: ProductQuery, { verCoste = false }: OpcionesDeCoste = {}) {
         const { page, limit, skip } = parsePagination(query, { defaultLimit: 10 });
+
+        // AUD-023 — «sin coste» es un dato de coste: filtrar por él dejaría a cualquier rol
+        // descubrir qué productos no lo tienen. Se rechaza, no se ignora: ignorarlo devolvería el
+        // catálogo entero como si fuera la lista del aviso.
+        if (query.withoutCost === "true" && !verCoste) {
+            throw new HttpError(403, "No tienes permisos para realizar esta acción", "FORBIDDEN");
+        }
 
         const warehouseId = await almacenDelFiltro(query.warehouseId);
 
@@ -234,17 +260,17 @@ export const productService = {
         return {
             // T5-03 — con comprometido y disponible: es la lista de la que elige el formulario
             // de venta. Una sola consulta agrupada para la página entera, no una por producto.
-            data: await conDisponible(conClaseAbc(products)),
+            data: (await conDisponible(conClaseAbc(products))).map((p) => segunCoste(p, verCoste)),
             meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
         };
     },
 
-    async getById(id: string) {
+    async getById(id: string, { verCoste = false }: OpcionesDeCoste = {}) {
         await abcService.refrescar();
         const product = await prisma.product.findUnique({ where: { id }, include: CON_CLASE_ABC });
         if (!product) throw new HttpError(404, "Producto no encontrado", "PRODUCT_NOT_FOUND");
         const [conCifras] = await conDisponible(conClaseAbc([product]));
-        return conCifras!;
+        return segunCoste(conCifras!, verCoste);
     },
 
     /**
@@ -256,7 +282,7 @@ export const productService = {
      * barras: es lo que lleva impreso el artículo. Devuelve también los inactivos, que la ficha
      * enseña como tales, y la misma forma que `getById`.
      */
-    async getByCode(codigo: string | undefined) {
+    async getByCode(codigo: string | undefined, opciones: OpcionesDeCoste = {}) {
         const c = codigo?.trim() ?? "";
         if (!c) throw filtroInvalido("code", c, "un código de barras o un SKU");
 
@@ -266,7 +292,7 @@ export const productService = {
         if (!encontrado) {
             throw new HttpError(404, `Ningún producto tiene el código «${c}»`, "PRODUCT_NOT_FOUND", { codigo: c });
         }
-        return this.getById(encontrado.id);
+        return this.getById(encontrado.id, opciones);
     },
 
     /**
@@ -641,7 +667,7 @@ export const productService = {
      * construcción — `createdAt` no es único: una importación crea cientos de filas en el
      * mismo instante, y sin orden total una fila puede salir en dos páginas o en ninguna.
      */
-    async getMovements(productId: string, query: MovementsQuery = {}) {
+    async getMovements(productId: string, query: MovementsQuery = {}, { verCoste = false }: OpcionesDeCoste = {}) {
         const product = await prisma.product.findUnique({ where: { id: productId }, include: PRODUCT_INCLUDE });
         if (!product) throw new HttpError(404, "Producto no encontrado", "PRODUCT_NOT_FOUND");
 
@@ -661,7 +687,7 @@ export const productService = {
         ]);
 
         return {
-            product,
+            product: segunCoste(product, verCoste),
             // La caducidad sale como día, no como el instante en que Prisma lee una columna `date`.
             movements: movements.map((m) => ({ ...m, lot: m.lot && { ...m.lot, expiresAt: aDia(m.lot.expiresAt) } })),
             meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
@@ -730,7 +756,7 @@ export const productService = {
         }
     },
 
-    async createManualMovement(productId: string, dto: CreateManualMovementDto) {
+    async createManualMovement(productId: string, dto: CreateManualMovementDto, { verCoste = false }: OpcionesDeCoste = {}) {
         const product = await prisma.product.findUnique({ where: { id: productId } });
         if (!product) throw new HttpError(404, "Producto no encontrado", "PRODUCT_NOT_FOUND");
         if (!product.isActive) throw new HttpError(400, "No se puede registrar movimientos en un producto inactivo", "INACTIVE_PRODUCT_MOVEMENT");
@@ -767,7 +793,9 @@ export const productService = {
             dispararAlertaStock({ id: productId, name: product.name, stock: movido.stock, minStock: product.minStock });
         }
 
-        return prisma.product.findUnique({ where: { id: productId }, include: PRODUCT_INCLUDE });
+        // AUD-023 — `WAREHOUSE` mueve stock y recibe el producto de vuelta: sin su coste.
+        const actualizado = await prisma.product.findUnique({ where: { id: productId }, include: PRODUCT_INCLUDE });
+        return actualizado && segunCoste(actualizado, verCoste);
     },
 
     /**
@@ -869,7 +897,7 @@ export const productService = {
         return { history, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
     },
 
-    async getPriceHistory(productId: string) {
+    async getPriceHistory(productId: string, { verCoste = false }: OpcionesDeCoste = {}) {
         const product = await prisma.product.findUnique({ where: { id: productId } });
         if (!product) throw new HttpError(404, "Producto no encontrado", "PRODUCT_NOT_FOUND");
 
@@ -878,6 +906,6 @@ export const productService = {
             orderBy: { createdAt: "asc" },
         });
 
-        return { product, history };
+        return { product: segunCoste(product, verCoste), history };
     },
 };

@@ -35,6 +35,22 @@ function parseStatusFilter(status?: string): $Enums.PurchaseOrderStatus[] | unde
 type Tx = Prisma.TransactionClient;
 
 /**
+ * AUD-024 — el precio de cada línea de compra es el **coste** de la mercancía: «el coste es del
+ * ADMIN; el precio de venta, de todos». Quien no es ADMIN recibe la orden **sin la clave
+ * `unitPrice`** en sus líneas (ni `null`, ni cero), y conserva lo que necesita para recibir:
+ * productos, cantidades pedidas y recibidas, y estado. El contrato lo declara `.optional()`.
+ *
+ * Lo decide quien llama —el controlador, por `req.userRole`— y **por defecto no se ve**: una ruta
+ * nueva que se olvide de pedirlo no filtra nada.
+ */
+type OpcionesDeCoste = { verCoste?: boolean };
+
+function segunCoste<T extends { items: Array<{ unitPrice?: unknown }> }>(orden: T, verCoste: boolean) {
+    if (verCoste) return orden;
+    return { ...orden, items: orden.items.map(({ unitPrice: _coste, ...linea }) => linea) };
+}
+
+/**
  * T5-04 — bloquea la orden hasta el final de la transacción y la devuelve con sus líneas
  * leídas **después** del bloqueo. Dos recepciones de la misma orden a la vez leerían el mismo
  * `receivedQuantity` y podrían pasarse entre las dos de lo pedido; así la segunda espera y ve
@@ -123,7 +139,10 @@ async function registrarEntradas(
 export const purchaseOrderService = {
     // Era la única lista de la API sin techo: traía todas las órdenes con el detalle
     // completo de cada ítem. Mismo contrato `{ data, meta }` que las de venta.
-    async getAll(query: { page?: string; limit?: string; status?: string; warehouseId?: unknown; id?: unknown } = {}) {
+    async getAll(
+        query: { page?: string; limit?: string; status?: string; warehouseId?: unknown; id?: unknown } = {},
+        { verCoste = false }: OpcionesDeCoste = {},
+    ) {
         const { page, limit, skip } = parsePagination(query, { defaultLimit: 10 });
 
         const statusFilter = parseStatusFilter(query.status);
@@ -145,13 +164,13 @@ export const purchaseOrderService = {
             prisma.purchaseOrder.count({ where }),
         ]);
 
-        return { data: orders, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+        return { data: orders.map((o) => segunCoste(o, verCoste)), meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
     },
 
-    async getById(id: string) {
+    async getById(id: string, { verCoste = false }: OpcionesDeCoste = {}) {
         const order = await prisma.purchaseOrder.findUnique({ where: { id }, include: ORDER_INCLUDE });
         if (!order) throw new HttpError(404, "Orden de compra no encontrada", "PURCHASE_ORDER_NOT_FOUND");
-        return order;
+        return segunCoste(order, verCoste);
     },
 
     async create(dto: CreatePurchaseOrderDto) {
@@ -311,9 +330,10 @@ export const purchaseOrderService = {
      * completas. La orden queda `RECEIVED` si con esto se completan todas sus líneas y
      * `PARTIALLY_RECEIVED` si no. Las líneas que no aparecen no reciben nada.
      */
-    async receive(id: string, dto: ReceivePurchaseOrderDto) {
+    async receive(id: string, dto: ReceivePurchaseOrderDto, { verCoste = false }: OpcionesDeCoste = {}) {
         const hoy = await hoyDelNegocio();
-        return prisma.$transaction(async (tx) => {
+        // AUD-024 — WAREHOUSE recibe (`ALMACEN`) y la orden que recibe de vuelta no lleva el coste.
+        const orden = await prisma.$transaction(async (tx) => {
             const orden = await bloquearOrden(tx, id);
             if (orden.status === "CANCELLED" || orden.status === "RECEIVED") {
                 throw new HttpError(400, "Solo se puede recibir mercancía de una orden pendiente o recibida a medias", "ORDER_NOT_RECEIVABLE");
@@ -347,6 +367,7 @@ export const purchaseOrderService = {
                 include: ORDER_INCLUDE,
             });
         });
+        return segunCoste(orden, verCoste);
     },
 
     async delete(id: string) {
