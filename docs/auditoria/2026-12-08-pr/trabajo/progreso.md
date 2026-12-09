@@ -245,3 +245,16 @@ El `unitCost` de los conteos no estaba en H-01: salió al leer el contrato para 
 **ROADMAP:** 1 abierta y 24 cerradas, siguiente ID AUD-026. CHANGELOG actualizado.
 
 **Siguiente acción:** preguntar si se aplica AUD-025.
+
+## CI de F en rojo tras AUD-023/024 (`verify` #63)
+
+**Fallo:** el E2E de T5-15 (`e2e/flows.spec.ts:1223`, en chromium y Mobile Chrome) esperaba «$25.00 a coste» en `/expiry` con la página `almacen` (WAREHOUSE). Con AUD-024 ese rol ya no lo ve.
+
+**Diagnóstico:** el comportamiento es el correcto y lo que había que cambiar era el test. Los correctores no ejecutaron el E2E porque no está en `verify`.
+
+**Arreglo de la conversación principal:**
+- WAREHOUSE: sin «a coste».
+- ADMIN (`page`): «$25.00 a coste».
+- `eslint` en verde. No se ejecutó el E2E en local porque vuelve a sembrar la base de desarrollo: lo confirma la CI.
+
+**Lección**, anotada en la fila de AUD-024: una tarea que cambia lo que ve un rol necesita `pnpm test:e2e:full`.
