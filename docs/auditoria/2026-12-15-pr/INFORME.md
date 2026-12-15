@@ -3,7 +3,7 @@
 ## 0. Alcance acordado
 
 - **Commits auditados:** `Stockly-B` `884e2e6` y `Stockly-F` `82a87aa`, los dos en la rama `main`, con el árbol limpio e iguales a `origin/main` tras `git fetch --prune`.
-- **Alcance.** El preset `pr` pide comparar con `origin/main`, y ese diff estaba vacío en los dos repositorios. Por acuerdo con el propietario se revisa **lo subido desde la revisión anterior** ([2026-12-08-pr](../2026-12-08-pr/INFORME.md)), más lo que llama o es llamado por esos archivos.
+- **Alcance:** `diff` desde la revisión anterior (preset `pr`; base `897d745` en B y `d552021` en F). El preset pide comparar con `origin/main`, y ese diff estaba vacío en los dos repositorios. Por acuerdo con el propietario se revisa **lo subido desde la revisión anterior** ([2026-12-08-pr](../2026-12-08-pr/INFORME.md)), más lo que llama o es llamado por esos archivos.
   - **B:** base `897d745`. 29 archivos cambiados, 0 nuevos sin seguimiento y 0 borrados (`git diff --name-only --diff-filter=d`, `git ls-files --others` y `--diff-filter=D`).
   - **F:** base `d552021`. 28 archivos cambiados, 0 nuevos y 0 borrados.
   - Las listas están en `trabajo/diff-B.txt` y `trabajo/diff-F.txt`.
@@ -47,10 +47,10 @@ Los hallazgos más graves que siguen abiertos:
 
 | Área | Nota | Profundidad · modelo | Anterior | Δ (completo, parcial o no comparable) | Verificación | Justificación |
 |---|---|---|---|---|---|---|
-| 2 · Seguridad | 7 | rápida · Sonnet high | 9 | −2 (completo) | solo estática | El único Alto abierto del alcance es `AUD-025`, ya conocido, en ventas. El tramo no abre ninguno: 45 de 45 rutas correctas. Baja porque la revisión anterior no tenía `AUD-025` abierta, no porque el tramo empeore |
-| 5 · Accesibilidad | 10 | rápida · Sonnet medium | 10 | 0 (completo) | solo estática | Las columnas, tarjetas y `<dt>` se quitan en lugar de pintar un guion o `$0.00`; cabeceras, celdas y `colSpan` siguen alineados |
-| 7 · Arquitectura | 10 | rápida · Sonnet high | 10 | 0 (completo) | solo estática | Contrato idéntico en B y F; los importes se calculan completos y se recortan a la salida; no hay cambios en transacciones, `stock.ts` ni el esquema |
-| 8 · QA y testing | 10 | rápida · Sonnet medium | 10 | 0 (completo) | solo estática | Los tests nuevos comprueban la respuesta cruda por rol. Le falta red a ventas (va en `AUD-025`) y la prueba del PDF es débil (Medio, §7) |
+| 2 · Seguridad | 7 | rápida · Sonnet high | 9 | no comparable (un diff mide otro código cada vez) | solo estática | El único Alto abierto del alcance es `AUD-025`, ya conocido, en ventas. El tramo no abre ninguno: 45 de 45 rutas correctas. Baja porque la revisión anterior no tenía `AUD-025` abierta, no porque el tramo empeore |
+| 5 · Accesibilidad | 10 | rápida · Sonnet medium | 10 | no comparable (diff) | solo estática | Las columnas, tarjetas y `<dt>` se quitan en lugar de pintar un guion o `$0.00`; cabeceras, celdas y `colSpan` siguen alineados |
+| 7 · Arquitectura | 10 | rápida · Sonnet high | 10 | no comparable (diff) | solo estática | Contrato idéntico en B y F; los importes se calculan completos y se recortan a la salida; no hay cambios en transacciones, `stock.ts` ni el esquema |
+| 8 · QA y testing | 10 | rápida · Sonnet medium | 10 | no comparable (diff) | solo estática | Los tests nuevos comprueban la respuesta cruda por rol. Le falta red a ventas (va en `AUD-025`) y la prueba del PDF es débil (Medio, §7) |
 
 ## 3. Hallazgos
 
