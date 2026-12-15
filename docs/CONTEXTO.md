@@ -58,6 +58,19 @@ Medido el 2026-11-06 con `pnpm verify` en los dos repositorios, en la rama de la
 | Dependencias de producción | 159, sin avisos | 114, sin avisos |
 | E2E (Playwright) | — | **39 pasados**, 3 omitidos, en `chromium` y `Mobile Chrome` *(2026-11-19: `chromium` 21 de 21 en la pasada completa; `Mobile Chrome` en rojo por 429 —el backend tenía el límite en 1 000, gastado por las críticas— y 18 pasados y 3 omitidos repetido con el de 100 000)* |
 
+**Revisión de cambios del 2026-12-15** ([informe](auditoria/2026-12-15-pr/INFORME.md), veredicto
+*con reservas*). Revisó lo subido desde la anterior (`AUD-021` a `AUD-024`), en profundidad rápida,
+solo estática, con las áreas 2, 5, 7 y 8.
+- **Resultado:** ninguna tarea nueva y ninguna cerrada en falso. En los 45 puntos de entrada del
+  tramo ningún rol que no sea ADMIN recibe coste ni importes. La reserva es `AUD-025` (ventas), a la
+  que se añadió la ruta `ship`.
+- **Hipótesis que no conviene volver a proponer como fuga:** `shippedRevenue` y los totales de
+  venta llegan a todos los roles. Es lo que decidió §6 («el precio de venta, de todos»).
+- **Trampa de ese día:** la migración de `AUD-020` llegó del otro equipo. `verify` la aplicó a la
+  base de desarrollo, pero no a `Stockly_test`, y fallaron 1615 tests con «column (not available)
+  does not exist». Se arregla con `prisma db execute` del SQL de la migración (CLAUDE.md,
+  *Verificación*). Después, 1963 de 1963.
+
 **Revisión de cambios del 2026-12-08** ([informe](auditoria/2026-12-08-pr/INFORME.md), veredicto
 *apto*): diff de `AUD-010`, `014`, `015`, `019` y `020` frente a `main~3`, rápida, solo estática,
 áreas 2, 5, 7 y 8. Sin Crítico ni Alto y ninguna tarea cerrada en falso; once hipótesis Medio o

@@ -436,3 +436,4 @@ No son versiones: son los días en que se cerraron bloques de tareas.
 | 2026-10-10 | Varios almacenes (`T5-14`), con el caso de uso de varias sucursales. Queda `T5-15` |
 | 2026-10-10 | Lotes y caducidad (`T5-15`). **Tier 5 cerrado**: no queda ninguna tarea abierta |
 | 2026-12-08 | Revisión de los cambios de `AUD-010` a `AUD-020`: *apto*; abre `AUD-021`, la puerta `auditoria` en rojo por dependencias ([informe](docs/auditoria/2026-12-08-pr/INFORME.md)) |
+| 2026-12-15 | Revisión de los cambios de `AUD-021` a `AUD-024`: *con reservas*. Sin tareas nuevas; amplía `AUD-025`, que sigue abierta ([informe](docs/auditoria/2026-12-15-pr/INFORME.md)) |

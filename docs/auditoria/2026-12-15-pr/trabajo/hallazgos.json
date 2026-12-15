@@ -1,0 +1,8 @@
+{
+  "auditoria": "2026-12-15",
+  "commit": null,
+  "generado": "2026-12-15",
+  "hallazgos": [
+    {"id": "AUD-025", "titulo": "Las órdenes de venta devuelven a todos los roles el coste de cada línea (`unitCost`), fuera del contrato", "area": "Seguridad", "tipo": "hallazgo", "severidad": "Alto", "confianza": "Alta", "retorno": null, "verificacion": ["estática"], "esfuerzo": "Bajo", "ubicacion": "`Stockly-B/src/modules/sale-orders/sale-orders.service.ts:21-34` (`ORDER_INCLUDE`) y `:43-57` (`aRespuesta`); `src/shared/lib/totalesDeVenta.ts:46-56` (`conTotales`)", "estado": "ya conocido (AUD-025), abierto desde el 2026-12-08; esta revisión lo amplía", "linea_informe": 59, "tarea": {"cerrada": false, "en_historico": false, "tier": 1, "subtareas": []}}
+  ]
+}

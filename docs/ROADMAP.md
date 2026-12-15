@@ -214,8 +214,16 @@ hipótesis H-02 confirmada después en el navegador. Su H-01 pedía una decisió
 abrió `AUD-023` y `AUD-024`. Las otras nueve hipótesis, de severidad Media o Baja, están en el
 apartado 7 del informe.
 
+La revisión de cambios del 2026-12-15 (lo subido desde la anterior: `AUD-021` a `AUD-024`, rápida,
+áreas 2, 5, 7 y 8; [informe](auditoria/2026-12-15-pr/INFORME.md)) da veredicto *con reservas*.
+- No abre ninguna tarea: su único Alto era `AUD-025`, a cuya ficha añade la ruta `ship` y la red
+  de pruebas que le falta.
+- Ninguna tarea del tramo se cerró en falso.
+- Sus once hipótesis, de severidad Media o Baja, están en el apartado 7. La de más peso es H-01: el
+  recorte del coste está repartido por módulo, y es la causa de fondo de `AUD-025`.
+
 <!-- indice:inicio -->
-**Última actualización:** 2026-12-08 · **Siguiente ID libre:** AUD-026 · **Último informe:** [2026-12-08, revisión de cambios](auditoria/2026-12-08-pr/INFORME.md)
+**Última actualización:** 2026-12-15 · **Siguiente ID libre:** AUD-026 · **Último informe:** [2026-12-15, revisión de cambios](auditoria/2026-12-15-pr/INFORME.md)
 
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
@@ -263,12 +271,17 @@ cerraron el mismo día.
 - [ ] **AUD-025 · Las órdenes de venta devuelven a todos los roles el coste de cada línea (`unitCost`), fuera del contrato**
   - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Bajo
   - **Ubicación:** `src/modules/sale-orders/sale-orders.service.ts:21-34` (`ORDER_INCLUDE` trae las líneas con todas sus columnas) y `:43-57` (`aRespuesta` las esparce con `...item`). `SaleOrderItem.unitCost` (`prisma/schema.prisma:558`) es el coste congelado al enviar, para el margen realizado. Sale por `GET /sale-orders`, `GET /sale-orders/:id` y la respuesta de la venta de mostrador, con `PERMISOS` `TODOS` y `MOSTRADOR`, aunque **no está en `itemOrdenVentaSchema`**: el contrato no lo declara y el front no lo pinta, pero viaja.
+  - **Ampliada por la revisión del 2026-12-15** ([informe](auditoria/2026-12-15-pr/INFORME.md), §8):
+    - Sale también por `POST /sale-orders/:id/ship`, en la respuesta que recibe WAREHOUSE.
+    - La línea se esparce en dos sitios: `aRespuesta` y `conTotales` (`src/shared/lib/totalesDeVenta.ts:46-56`).
+    - El barrido `CLAVES_DE_COSTE` de `coste-solo-admin-operativo.test.ts` no cubre ventas: por eso nada falla hoy.
+    - La causa de fondo es que el recorte está repartido por módulo; está en la hipótesis H-01 del informe.
   - **Cómo salió:** al aplicar `AUD-023` (2026-12-08), leyendo el código; la conversación principal lo comprobó en el servicio y en el esquema. No se ha reproducido con una petición.
   - **Qué hacer:**
     - Quitar `unitCost` de cada línea en `aRespuesta` para **todos** los roles: no está en el contrato, y el margen realizado ya lo sirve `/reports` a ADMIN.
     - Si alguna pantalla de ADMIN lo necesitara, declararlo `.optional()` con el patrón de `AUD-023`.
     - Mejor aún, que `aRespuesta` construya la línea con los campos del contrato en vez de esparcir la fila, para que una columna nueva no se filtre igual.
-  - **Criterio de aceptación:** test de B por rol (incluido ADMIN, si se quita para todos) en lista, detalle y venta de mostrador: ninguna línea tiene la clave `unitCost`, y la respuesta valida contra el contrato. Falsificado. `pnpm verify` en verde.
+  - **Criterio de aceptación:** test de B por rol (incluido ADMIN, si se quita para todos) en lista, detalle, envío (`ship`) y venta de mostrador, dentro del barrido `CLAVES_DE_COSTE`: ninguna línea tiene la clave `unitCost`, y la respuesta valida contra el contrato. Falsificado. `pnpm verify` en verde.
   - **Depende de:** ninguna
   - **Origen:** aplicación de `AUD-023`, 2026-12-08
 
