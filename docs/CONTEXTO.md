@@ -52,8 +52,8 @@ Medido el 2026-11-06 con `pnpm verify` en los dos repositorios, en la rama de la
 | | Backend | Frontend |
 |---|---|---|
 | `pnpm verify` | ✅ exit 0 | ✅ exit 0 |
-| Tests | **1899** en 74 archivos *(2026-11-19, al cerrar `AUD-020`)* | **1182** en 98 archivos *(+1 omitido; 2026-11-19, al cerrar `AUD-020`)* |
-| Cobertura de sentencias | 96.97 % *(suelo 85 %; 2026-11-19)* | 83.84 % *(suelo 45 %; 2026-11-19)* |
+| Tests | **1976** en 76 archivos *(2026-12-15, al cerrar `AUD-025`)* | **1182** en 98 archivos *(+1 omitido; 2026-11-19, al cerrar `AUD-020`)* |
+| Cobertura de sentencias | 96.99 % *(suelo 85 %; 2026-12-15)* | 83.84 % *(suelo 45 %; 2026-11-19)* |
 | Lint | — *(no existe: `pnpm check`)* | 0 errores, 0 avisos |
 | Dependencias de producción | 159, sin avisos | 114, sin avisos |
 | E2E (Playwright) | — | **39 pasados**, 3 omitidos, en `chromium` y `Mobile Chrome` *(2026-11-19: `chromium` 21 de 21 en la pasada completa; `Mobile Chrome` en rojo por 429 —el backend tenía el límite en 1 000, gastado por las críticas— y 18 pasados y 3 omitidos repetido con el de 100 000)* |
@@ -62,8 +62,8 @@ Medido el 2026-11-06 con `pnpm verify` en los dos repositorios, en la rama de la
 *con reservas*). Revisó lo subido desde la anterior (`AUD-021` a `AUD-024`), en profundidad rápida,
 solo estática, con las áreas 2, 5, 7 y 8.
 - **Resultado:** ninguna tarea nueva y ninguna cerrada en falso. En los 45 puntos de entrada del
-  tramo ningún rol que no sea ADMIN recibe coste ni importes. La reserva es `AUD-025` (ventas), a la
-  que se añadió la ruta `ship`.
+  tramo ningún rol que no sea ADMIN recibe coste ni importes. La reserva era `AUD-025` (ventas), a la
+  que se añadió la ruta `ship`; **se cerró ese mismo día**.
 - **Hipótesis que no conviene volver a proponer como fuga:** `shippedRevenue` y los totales de
   venta llegan a todos los roles. Es lo que decidió §6 («el precio de venta, de todos»).
 - **Trampa de ese día:** la migración de `AUD-020` llegó del otro equipo. `verify` la aplicó a la
@@ -718,7 +718,11 @@ La referencia es [`Stockly-F/docs/design-system.md`](../../Stockly-F/docs/design
   órdenes de compra es solo de ADMIN; WAREHOUSE recibe y envía por cantidades; SELLER vende a
   precio de catálogo. Por eso el coste y lo que sale de él (`costPrice`, el historial de costes, el
   precio de las líneas de compra, `costValue` de almacenes, el `unitCost` de los conteos y la
-  valoración de `/reports/expiring`) no le llega a nadie más: `AUD-023` y `AUD-024`. Sigue llegando a
+  valoración de `/reports/expiring`) no le llega a nadie más: `AUD-023` y `AUD-024`. El `unitCost`
+  de las líneas de venta **no le llega a nadie, ADMIN incluido** (`AUD-025`, 2026-12-15): el margen
+  realizado lo da `/reports`. Por eso `aRespuesta` construye cada línea con los campos del contrato
+  y no esparce la fila; volver a `...item` devuelve la fuga, y lo detecta
+  `coste-solo-admin-operativo.test.ts`. Sigue llegando a
   todos el **total de cada venta suelta**, que SELLER necesita para el comprobante y WAREHOUSE para
   enviar. El criterio es el de siempre: un documento suelto sí, las cifras agregadas no.
 

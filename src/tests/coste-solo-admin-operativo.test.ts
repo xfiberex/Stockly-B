@@ -5,8 +5,10 @@ import {
     almacenConCifrasSchema,
     conteoSchema,
     informeDeCaducidadesSchema,
+    itemOrdenVentaSchema,
     lineasConteoSchema,
     ordenCompraSchema,
+    ordenVentaSchema,
     paginadoSchema,
     sugerenciasReposicionSchema,
 } from "@/contratos/api";
@@ -288,5 +290,127 @@ describe("El coste fuera del catálogo, solo para ADMIN (AUD-024)", () => {
             expect(res.body.data.status).toBe("CANCELLED");
             expect(claves(res.body)).toEqual([]);
         });
+    });
+});
+
+/**
+ * AUD-025 — lo mismo para las **ventas**: cada línea guarda `unitCost`, el coste congelado al
+ * enviar, y salía en el JSON de todos los roles aunque el contrato no lo declara. Se quita para
+ * **todos**, ADMIN incluido: el margen realizado lo sirve `/reports`, no la orden.
+ *
+ * `unitPrice` **sí** viaja: es el precio de venta, y «el precio de venta, de todos». Por eso aquí
+ * no se barre `unitPrice` y sí el resto de `CLAVES_DE_COSTE`. Y como Zod descarta lo que el
+ * contrato no declara, `parse` no atrapa una clave de más: se comparan las claves de la línea
+ * con las del esquema, una a una.
+ */
+const CLAVES_DE_COSTE_EN_VENTAS = CLAVES_DE_COSTE.filter((k) => k !== "unitPrice");
+const clavesDeCosteEnVentas = (cuerpo: unknown) => CLAVES_DE_COSTE_EN_VENTAS.filter((k) => JSON.stringify(cuerpo).includes(`"${k}"`));
+const CLAVES_DE_LINEA = Object.keys(itemOrdenVentaSchema.shape).sort();
+/** El coste del martillo en el escenario: distinto de todo lo demás, para buscarlo en el cuerpo. */
+const COSTE_DEL_MARTILLO = "61.23";
+
+describe("Las ventas no devuelven el coste de la línea, a nadie (AUD-025)", () => {
+    const ROLES = ["ADMIN", ...ROLES_SIN_COSTE] as const;
+    const cookies = {} as Record<(typeof ROLES)[number], string>;
+    let martilloId: string;
+    let enviadaId: string;
+    let pendienteId: string;
+
+    const como = (cookie: string) => ({
+        get: (ruta: string) => request(app).get(`${API}${ruta}`).set("Cookie", cookie),
+        post: (ruta: string, cuerpo?: object) => request(app).post(`${API}${ruta}`).set("Cookie", cookie).send(cuerpo),
+    });
+
+    const pedir = async () => {
+        const res = await como(cookies.ADMIN).post("/sale-orders", {
+            customerName: "Cliente",
+            items: [{ productId: martilloId, productName: "Martillo", quantity: 2, unitPrice: 99.5 }],
+        });
+        expect(res.status).toBe(201);
+        return res.body.data.id as string;
+    };
+
+    /** La orden valida contra el contrato y **ninguna** línea tiene más claves que las suyas. */
+    const sinCoste = (cuerpo: unknown, orden: unknown) => {
+        const { items } = ordenVentaSchema.parse(orden);
+        expect(items.length).toBeGreaterThan(0);
+        for (const linea of (orden as { items: object[] }).items) {
+            expect(linea).not.toHaveProperty("unitCost");
+            expect(Object.keys(linea).sort()).toEqual(CLAVES_DE_LINEA);
+        }
+        expect(clavesDeCosteEnVentas(cuerpo)).toEqual([]);
+        expect(JSON.stringify(cuerpo)).not.toContain(COSTE_DEL_MARTILLO);
+    };
+
+    beforeAll(async () => {
+        await cleanDb();
+        for (const rol of ROLES) {
+            cookies[rol] = getAuthCookie((await createUser({ email: `aud25_${rol.toLowerCase()}@example.com`, role: rol })).id);
+        }
+        martilloId = (await crearProducto({ data: { name: "Martillo", sku: "MAR-1", price: 99.5, costPrice: COSTE_DEL_MARTILLO, stock: 50 } })).id;
+
+        // Una enviada (con el coste ya congelado en la base) y otra pendiente.
+        enviadaId = await pedir();
+        expect((await como(cookies.ADMIN).post(`/sale-orders/${enviadaId}/ship`)).status).toBe(200);
+        pendienteId = await pedir();
+        const guardada = await prisma.saleOrderItem.findFirstOrThrow({ where: { saleOrderId: enviadaId } });
+        // Sin esto el test no probaría nada: el dato tiene que estar en la fila para que pueda fugarse.
+        expect(guardada.unitCost?.toString()).toBe(COSTE_DEL_MARTILLO);
+    });
+
+    afterAll(async () => {
+        await cleanDb();
+    });
+
+    describe.each(ROLES)("%s", (rol) => {
+        it("GET /sale-orders: valida contra el contrato y ninguna línea trae `unitCost`", async () => {
+            const res = await como(cookies[rol]).get("/sale-orders");
+
+            expect(res.status).toBe(200);
+            const { data } = paginadoSchema(ordenVentaSchema).parse(res.body.data);
+            expect(data.map((o) => o.id).sort()).toEqual([enviadaId, pendienteId].sort());
+            for (const orden of res.body.data.data) sinCoste(res.body, orden);
+            // El precio de venta sí, para todos.
+            expect(data[0]!.items[0]!.unitPrice).toBeDefined();
+        });
+
+        it("GET /sale-orders/:id: el detalle de una enviada tampoco", async () => {
+            const res = await como(cookies[rol]).get(`/sale-orders/${enviadaId}`);
+
+            expect(res.status).toBe(200);
+            sinCoste(res.body, res.body.data);
+            expect(res.body.data.items[0]).toMatchObject({ unitPrice: "99.5", quantity: 2, subtotal: "199.00" });
+        });
+    });
+
+    it.each(["ADMIN", "WAREHOUSE"] as const)("POST /sale-orders/:id/ship como %s: la orden enviada que devuelve no lleva `unitCost`", async (rol) => {
+        const id = await pedir();
+
+        const res = await como(cookies[rol]).post(`/sale-orders/${id}/ship`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.status).toBe("SHIPPED");
+        sinCoste(res.body, res.body.data);
+        // Y el coste sí se congeló: lo que se quita es de la respuesta, no del dato.
+        const guardada = await prisma.saleOrderItem.findFirstOrThrow({ where: { saleOrderId: id } });
+        expect(guardada.unitCost?.toString()).toBe(COSTE_DEL_MARTILLO);
+    });
+
+    it.each(["ADMIN", "SELLER"] as const)("POST /sale-orders/counter como %s: la venta devuelta no lleva `unitCost`", async (rol) => {
+        const res = await como(cookies[rol]).post("/sale-orders/counter", { items: [{ productId: martilloId, quantity: 1 }] });
+
+        expect(res.status).toBe(201);
+        expect(res.body.data.status).toBe("SHIPPED");
+        sinCoste(res.body, res.body.data);
+        const guardada = await prisma.saleOrderItem.findFirstOrThrow({ where: { saleOrderId: res.body.data.id } });
+        expect(guardada.unitCost?.toString()).toBe(COSTE_DEL_MARTILLO);
+    });
+
+    it("el margen realizado sigue saliendo de `/reports`, para ADMIN", async () => {
+        const res = await como(cookies.ADMIN).get("/reports");
+
+        expect(res.status).toBe(200);
+        // El coste de las ventas enviadas (61,23 la unidad) sigue en el informe: solo salió de las órdenes.
+        expect(res.body.data.margin.cost).toBeGreaterThan(0);
     });
 });

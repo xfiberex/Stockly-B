@@ -6,6 +6,10 @@ identificador `T{tier}-{nº}` que se cita en commits y documentos:
 2026-10-31, las tareas nuevas llevan `AUD-NNN`, un identificador permanente que no cambia si
 cambia el tier (`fix(AUD-005): …`). Las 139 `T` conservan el suyo.
 
+> **Estado al 2026-12-15 (portátil): ninguna tarea abierta.** La revisión de cambios de `AUD-021` a
+> `AUD-024` no abrió nada, y `AUD-025` —las ventas devolvían el coste de cada línea a todos los
+> roles— se cerró el mismo día: cada línea se construye con los campos del contrato.
+>
 > **Estado al 2026-11-19, noche (PC): ninguna tarea abierta.** Se cerraron las cuatro que
 > quedaban. `AUD-010`, con la prueba de carga medida por fin en el PC: el panel nuevo no empeora
 > (rendimiento.md §17). `AUD-015` y `AUD-019`, con sus críticas de cierre: Reportes 26/40 sin P1;
@@ -185,16 +189,16 @@ esta tabla y la fila del índice; si no coinciden, manda el recuento:
 ```bash
 grep -c '^- \[ \] \*\*\[T' docs/ROADMAP.md    # abiertas: 0
 grep -c '^| T[0-9]-[0-9]* |' docs/ROADMAP.md  # cerradas: 139
-grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 1
-grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 24
+grep -c '^- \[ \] \*\*AUD-' docs/ROADMAP.md    # AUD abiertas: 0
+grep -c '^| AUD-[0-9]* |' docs/ROADMAP.md     # AUD cerradas: 25
 ```
 
 ---
 
 ## Tareas abiertas
 
-Una, en el Tier 1: `AUD-025`, el coste de cada línea de venta, que viaja a todos los roles fuera
-del contrato. Salió al aplicar `AUD-023`. El 2026-12-08 se amplió `AUD-009` a «el coste es del
+Ninguna. La última, `AUD-025` (el coste de cada línea de venta, que viajaba a todos los roles fuera
+del contrato; salió al aplicar `AUD-023`), se cerró el 2026-12-15. El 2026-12-08 se amplió `AUD-009` a «el coste es del
 ADMIN», y ese mismo día se abrieron y se cerraron `AUD-023` y `AUD-024`, que sacan el coste de lo
 que ven los demás roles. También `AUD-021` (el paso `auditoria` de `pnpm verify`, en rojo en los dos
 repositorios) y `AUD-022` (la caché del cliente enseñaba los importes del ADMIN al siguiente
@@ -216,8 +220,8 @@ apartado 7 del informe.
 
 La revisión de cambios del 2026-12-15 (lo subido desde la anterior: `AUD-021` a `AUD-024`, rápida,
 áreas 2, 5, 7 y 8; [informe](auditoria/2026-12-15-pr/INFORME.md)) da veredicto *con reservas*.
-- No abre ninguna tarea: su único Alto era `AUD-025`, a cuya ficha añade la ruta `ship` y la red
-  de pruebas que le falta.
+- No abre ninguna tarea: su único Alto era `AUD-025`, a cuya ficha añadió la ruta `ship` y la red
+  de pruebas que le faltaba. Se cerró ese mismo día.
 - Ninguna tarea del tramo se cerró en falso.
 - Sus once hipótesis, de severidad Media o Baja, están en el apartado 7. La de más peso es H-01: el
   recorte del coste está repartido por módulo, y es la causa de fondo de `AUD-025`.
@@ -228,13 +232,13 @@ La revisión de cambios del 2026-12-15 (lo subido desde la anterior: `AUD-021` a
 | Tier | Abiertas | Cerradas | Esfuerzo de las abiertas (Bajo · Medio · Alto) |
 |---|---|---|---|
 | 0 · Crítico | 0 | 1 | — |
-| 1 · Alto | 1 | 7 | 1 · 0 · 0 |
+| 1 · Alto | 0 | 8 | — |
 | 2 · Medio | 0 | 5 | — |
 | 3 · Bajo | 0 | 10 | — |
 | 4 · Propuestas | 0 | 1 | — |
-| **Total** | **1** | **24** | 1 · 0 · 0 |
+| **Total** | **0** | **25** | — |
 
-**Abiertas por área:** Seguridad 1 (`AUD-025`)
+**Abiertas por área:** ninguna
 <!-- indice:fin -->
 
 ### Sin tarea: lo que hay que decidir, no consultar
@@ -268,22 +272,7 @@ el precio de venta, de todos» ([CONTEXTO.md §6](CONTEXTO.md)). Desde ese momen
 coste a otro rol incumple una decisión tomada, y por eso son de Tier 1. `AUD-023` y `AUD-024` se
 cerraron el mismo día.
 
-- [ ] **AUD-025 · Las órdenes de venta devuelven a todos los roles el coste de cada línea (`unitCost`), fuera del contrato**
-  - **Área:** Seguridad (autorización) · **Severidad:** Alto · **Esfuerzo:** Bajo
-  - **Ubicación:** `src/modules/sale-orders/sale-orders.service.ts:21-34` (`ORDER_INCLUDE` trae las líneas con todas sus columnas) y `:43-57` (`aRespuesta` las esparce con `...item`). `SaleOrderItem.unitCost` (`prisma/schema.prisma:558`) es el coste congelado al enviar, para el margen realizado. Sale por `GET /sale-orders`, `GET /sale-orders/:id` y la respuesta de la venta de mostrador, con `PERMISOS` `TODOS` y `MOSTRADOR`, aunque **no está en `itemOrdenVentaSchema`**: el contrato no lo declara y el front no lo pinta, pero viaja.
-  - **Ampliada por la revisión del 2026-12-15** ([informe](auditoria/2026-12-15-pr/INFORME.md), §8):
-    - Sale también por `POST /sale-orders/:id/ship`, en la respuesta que recibe WAREHOUSE.
-    - La línea se esparce en dos sitios: `aRespuesta` y `conTotales` (`src/shared/lib/totalesDeVenta.ts:46-56`).
-    - El barrido `CLAVES_DE_COSTE` de `coste-solo-admin-operativo.test.ts` no cubre ventas: por eso nada falla hoy.
-    - La causa de fondo es que el recorte está repartido por módulo; está en la hipótesis H-01 del informe.
-  - **Cómo salió:** al aplicar `AUD-023` (2026-12-08), leyendo el código; la conversación principal lo comprobó en el servicio y en el esquema. No se ha reproducido con una petición.
-  - **Qué hacer:**
-    - Quitar `unitCost` de cada línea en `aRespuesta` para **todos** los roles: no está en el contrato, y el margen realizado ya lo sirve `/reports` a ADMIN.
-    - Si alguna pantalla de ADMIN lo necesitara, declararlo `.optional()` con el patrón de `AUD-023`.
-    - Mejor aún, que `aRespuesta` construya la línea con los campos del contrato en vez de esparcir la fila, para que una columna nueva no se filtre igual.
-  - **Criterio de aceptación:** test de B por rol (incluido ADMIN, si se quita para todos) en lista, detalle, envío (`ship`) y venta de mostrador, dentro del barrido `CLAVES_DE_COSTE`: ninguna línea tiene la clave `unitCost`, y la respuesta valida contra el contrato. Falsificado. `pnpm verify` en verde.
-  - **Depende de:** ninguna
-  - **Origen:** aplicación de `AUD-023`, 2026-12-08
+*Ninguna abierta.* `AUD-025` se cerró el 2026-12-15.
 
 ## Tier 2 · Medio
 
@@ -562,3 +551,4 @@ etiqueta—; el estado activo de las categorías y la casilla «Mantener sesión
 | AUD-022 | Tier 2 · Seguridad: vaciar la caché del cliente al cerrar e iniciar sesión — el siguiente usuario de la misma pestaña veía los importes del ADMIN (H-02 de la revisión de cambios del 2026-12-08, confirmada en el navegador) | 2026-12-08 | `useLogout` y `useLogin` hacen `qc.clear()` en vez de tocar solo la clave `user`, y la salida forzada de `axios.ts` (refresh fallido y 401) también, por coherencia: ahí `window.location.replace` ya recargaba. Sin parpadeo hacia `/auth/login`: `LoginPage` no observa `user`, y `ProtectedRoute` espera con spinner a que se vuelva a pedir. **Test nuevo** `src/tests/auth/vaciarCache.test.tsx` (2): siembra la caché de un ADMIN con importes y comprueba que logout y login la dejan vacía; **falsificado** (con `removeQueries` de `user` fallan los dos). **Navegador:** el mismo recorrido que lo confirmó —ADMIN en Reportes, cierra sesión, WAREHOUSE entra y pulsa Reportes— ya no enseña importes en ningún momento (`MutationObserver`) y vuelve a pedir `/reports`; [antes](auditoria/2026-12-08-pr/evidencias/h02-warehouse-ve-importes-admin.png) y [después](auditoria/2026-12-08-pr/evidencias/aud-022-despues-warehouse-sin-importes.png). `pnpm verify` de F con 0: 1184 tests (+1 omitido). Quedan con `removeQueries` de `user` `useUpdatePassword` y `useUpdateProfile`, que no cambian de usuario. |
 | AUD-023 | Tier 1 · Seguridad: el coste del catálogo, solo para ADMIN — `costPrice` del producto y su historial de costes (decisión del 2026-12-08 sobre H-01: «el coste es del ADMIN; el precio de venta, de todos») | 2026-12-08 | **B:** `productService` recibe `{ verCoste }` —**oculto por defecto**: una ruta nueva que olvide pedirlo no filtra— y quita la clave con `segunCoste()`; el controlador lo calcula con `req.userRole === "ADMIN"`. Lo aplican lista, ficha, `lookup`, movimientos (el `product` anidado), historial de precios y la respuesta del movimiento manual, que ve WAREHOUSE. `cost-history` pasa a `SOLO_ADMIN`; `?withoutCost=true` da 403 a los demás (decisión del corrector: el filtro dejaba descubrir qué productos no tienen coste), y `productsWithoutCost` del resumen va solo con los importes. Exportación y etiquetas no llevaban coste. **F:** la ficha y la cabecera de movimientos pintan el coste —y la pestaña de su historial, que ni se pide— solo si `costPrice` llega; el formulario de ADMIN usa `!= null` para no borrar un coste que no vino. **Tests:** `coste-solo-admin.test.ts` (34, `describe.each` por WAREHOUSE, USER y SELLER, contra el contrato) y 6 en F; **falsificados** (recorte, `SOLO_ADMIN`, guarda de `withoutCost` y guardas del front). `pnpm verify` con 0 en los dos: B 1933, F 1190 (+1 omitido). Al hacerla salió `AUD-025`. |
 | AUD-024 | Tier 1 · Seguridad: el coste fuera del catálogo, solo para ADMIN — órdenes de compra, reposición sugerida, almacenes, conteos y caducidades (decisión del 2026-12-08 sobre H-01) | 2026-12-08 | El patrón de `AUD-023` —`{ verCoste }` **oculto por defecto**, rol en el controlador, la clave no existe, `.optional()` en el contrato— en: **compras**, `items[].unitPrice` en lista, detalle y la orden que devuelve `POST /:id/receipts` (WAREHOUSE recibe por cantidades); **sugerencias**, `proposedUnitPrice` y `priceSource`; **almacenes**, `costValue`; **conteos**, `unitCost` de las líneas y `valueOver`/`valueShort` del resumen, en las siete salidas (lista, ficha, líneas, crear, contar, cerrar y cancelar); **caducidades**, `unitCost`, `costValue` y los importes del resumen. También los avisos de lo que no tiene coste (`unitsWithoutCost`, `linesWithoutCost`), como `productsWithoutCost` en `AUD-023`: decían qué productos no lo tienen. **F:** columnas, totales y tarjetas de importe solo si el dato llega; textos nuevos en `es` y `en` («Sobrante (uds.)», el subtítulo sin valoración). **Tests:** `coste-solo-admin-operativo.test.ts` (30: por rol contra el contrato, ADMIN con valores, y WAREHOUSE recibiendo y cerrando un conteo sin coste) y 15 en F; **falsificados** (11 recortes en B, 7 en F). `pnpm verify` con 0 en los dos: B 1963, F 1205 (+1 omitido). Pendiente menor: el subtítulo de Caducidades dice «sin valor a coste» un instante mientras carga, también a ADMIN. **La CI de F lo cazó en el E2E** (`verify` #63): el flujo de lotes de `T5-15` esperaba «$25.00 a coste» en Caducidades con la cuenta de WAREHOUSE. Corregido el mismo día: WAREHOUSE no ve valoración y ADMIN sí (`e2e/flows.spec.ts`). El E2E no está en `verify` local; una tarea que cambia lo que ve un rol tiene que pasar `pnpm test:e2e:full`. |
+| AUD-025 | Tier 1 · Seguridad: las órdenes de venta devolvían a todos los roles el coste de cada línea (`unitCost`), fuera del contrato | 2026-12-15 | **B:** `aRespuesta` ya no esparce la fila de Prisma: cada línea la construye `aLineaDeRespuesta` campo a campo, con exactamente las claves de `itemOrdenVentaSchema`, y un `satisfies Record<keyof ItemOrdenVenta, unknown>` hace que una clave de más o de menos no compile (no ve un `...item` esparcido: esa red es el test). Se quita **para todos, ADMIN incluido**: el margen realizado lo sirve `/reports`, que sigue leyendo `unitCost` en SQL. Pasan por ahí lista, detalle, alta, mostrador, `PATCH` y `ship`; el comprobante usa `getById`. Sin cambios en el contrato ni en F: nadie leía `unitCost` de una venta. **La ficha se quedaba corta en dos cosas:** salía también por `POST /:id/ship` (WAREHOUSE), que añadió la revisión del 2026-12-15, y el barrido `CLAVES_DE_COSTE` lleva `unitPrice`, que en ventas es el precio de venta y debe llegar a todos; el test usa la lista sin él. Y `parse` con zod no habría detectado la fuga (descarta lo no declarado): el test compara las claves de cada línea con las del esquema. **Tests:** 13 nuevos en `coste-solo-admin-operativo.test.ts` (lista y detalle con los cuatro roles; `ship` como ADMIN y WAREHOUSE; mostrador como ADMIN y SELLER; el coste sigue guardado en la base y en `/reports`). **Falsificado:** volver a esparcir `...item` tira 12 de 13. `pnpm verify` de B en verde de punta a punta: 76 suites, 1976 tests, 96,99 % de sentencias, `smoke` 200, `auditoria` sin avisos. **Sin comprobar:** no se reprodujo con una petición en el navegador; ningún otro módulo devuelve filas de `sale_order_items` (CSV de ventas, ficha de cliente, resumen semanal, reposición y notificaciones, revisados). |

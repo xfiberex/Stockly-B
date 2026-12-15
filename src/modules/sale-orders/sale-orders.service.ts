@@ -12,7 +12,7 @@ import { aDia, hoyDelNegocio } from "@/shared/lib/lotes";
 import { normalizarCorreo } from "@/shared/lib/correo";
 import { rangoDeDias } from "@/shared/lib/diasDelNegocio";
 import { numeroDeVentaDelFiltro, siguienteNumeroDeVenta } from "@/shared/lib/numeroDeVenta";
-import { escribirNumeroDeVenta, tieneComprobante } from "@/contratos/api";
+import { escribirNumeroDeVenta, tieneComprobante, type ItemOrdenVenta } from "@/contratos/api";
 import { conTotales, totalesDeLinea } from "@/shared/lib/totalesDeVenta";
 import { settingsService } from "@/modules/settings/settings.service";
 import { Prisma } from "@/generated/prisma/client";
@@ -39,21 +39,46 @@ type OrdenLeida = Prisma.SaleOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
  * La orden como la devuelve la API: con sus importes (`conTotales`) y con los lotes de cada
  * línea aplanados. **La caducidad sale como día** (`AAAA-MM-DD`), no como el instante en que
  * Prisma lee una columna `date`: ver `loteRefSchema`, en el contrato.
+ *
+ * AUD-025 — **cada línea se construye campo a campo**, con los de `itemOrdenVentaSchema`, y no
+ * esparciendo la fila de Prisma: `unitCost` es el coste congelado al enviar, un dato de ADMIN
+ * (lo sirve `/reports`), y una columna nueva de `sale_order_items` se habría ido en el JSON de
+ * todos los roles sin que nadie lo decidiera. El tipo `LineaDeRespuesta` lo vigila: si la línea
+ * lleva una clave que el contrato no declara, no compila.
  */
 function aRespuesta(orden: OrdenLeida) {
     const conImportes = conTotales(orden);
     return {
         ...conImportes,
-        items: conImportes.items.map((item) => ({
-            ...item,
-            lots: item.lots.map((l) => ({
-                id: l.lot.id,
-                code: l.lot.code,
-                expiresAt: aDia(l.lot.expiresAt),
-                quantity: l.quantity,
-            })),
-        })),
+        items: conImportes.items.map(aLineaDeRespuesta),
     };
+}
+
+/** Las claves de una línea de la API: exactamente las del contrato. */
+type LineaDeRespuesta = Record<keyof ItemOrdenVenta, unknown>;
+
+function aLineaDeRespuesta(item: ReturnType<typeof conTotales<OrdenLeida>>["items"][number]) {
+    const linea = {
+        id: item.id,
+        saleOrderId: item.saleOrderId,
+        productId: item.productId,
+        product: item.product,
+        productName: item.productName,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        taxRate: item.taxRate,
+        subtotal: item.subtotal,
+        tax: item.tax,
+        total: item.total,
+        lots: item.lots.map((l) => ({
+            id: l.lot.id,
+            code: l.lot.code,
+            expiresAt: aDia(l.lot.expiresAt),
+            quantity: l.quantity,
+        })),
+        createdAt: item.createdAt,
+    } satisfies LineaDeRespuesta;
+    return linea;
 }
 
 // T3-02 — antes esto era `status in $Enums.SaleOrderStatus`, y la guarda tenía un agujero:

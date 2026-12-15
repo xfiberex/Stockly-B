@@ -1,5 +1,5 @@
 **Estado:** cerrada
-**Commits:** sin decidir
+**Commits:** solo texto · uno por tanda
 **Rama de trabajo:** main
 
 # Progreso · auditoría 2026-12-15-pr
@@ -86,3 +86,18 @@
 ## Siguiente acción
 
 Ninguna en la Fase 1. La Fase 2 espera a que el propietario apruebe tareas; la candidata es `AUD-025`.
+
+## Fase 2 (2026-12-15)
+
+Aprobada por el propietario: «sí, aplica AUD-025». En `main`, solo el texto del commit, uno por tanda (regla del `CLAUDE.md` del proyecto).
+
+| Tarea | Subagente · modelo · esfuerzo | Motivo | Tokens | Resultado |
+|---|---|---|---|---|
+| AUD-025 | corrector-tarea · Sonnet 5.5 · high | complejidad Alta (autorización y contrato de API), esfuerzo Bajo | 92.231 | hecho, sin escalado |
+
+- **Diff revisado:** solo `sale-orders.service.ts` (`aLineaDeRespuesta`, con los campos del contrato) y `coste-solo-admin-operativo.test.ts` (+13 tests). No toca el contrato ni F.
+- **Falsificación:** volver a esparcir `...item` tira 12 de 13 tests.
+- **`pnpm verify` de B**, repetido por la conversación principal porque la pasada del corrector se cortó en `smoke` por carga de la máquina: verde de principio a fin, 76 suites, 1976 tests, 96,99 % de sentencias, `smoke` 200 y `auditoria` sin avisos (388 s).
+- **F:** sin cambios.
+- **Entregables:** el ROADMAP (ficha quitada, fila de cerradas, índice en 0 abiertas y 25 cerradas, cabecera), el CHANGELOG y `CONTEXTO.md` (§3 y §6, y la entrada de la revisión).
+- **Nuevo por el camino:** nada.

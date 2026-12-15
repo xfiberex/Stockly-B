@@ -404,7 +404,8 @@ repositorios**, `Stockly-B` y `Stockly-F`. Entre paréntesis va la tarea del
   Vendedor ya no ven el coste de ningún producto: ni en la ficha ni en su historial de costes, ni
   en el precio de las compras, el valor a coste de los almacenes, la valoración de un conteo o la
   de las caducidades. Siguen viendo productos, cantidades, estados y precios de venta, que es lo
-  que usan para recibir, contar y vender.
+  que usan para recibir, contar y vender. Desde `AUD-025`, tampoco viaja el coste de cada línea de
+  venta: iba en la respuesta de las órdenes de venta aunque ninguna pantalla lo enseñara.
 - Al cerrar sesión, quien entraba después en la misma pestaña veía en **Reportes** los importes
   del administrador anterior (valor a coste, márgenes) aunque su rol no los tuviera (`AUD-022`).
   Ahora cerrar o iniciar sesión vacía todo lo que la aplicación guardaba de la sesión anterior.
@@ -436,4 +437,4 @@ No son versiones: son los días en que se cerraron bloques de tareas.
 | 2026-10-10 | Varios almacenes (`T5-14`), con el caso de uso de varias sucursales. Queda `T5-15` |
 | 2026-10-10 | Lotes y caducidad (`T5-15`). **Tier 5 cerrado**: no queda ninguna tarea abierta |
 | 2026-12-08 | Revisión de los cambios de `AUD-010` a `AUD-020`: *apto*; abre `AUD-021`, la puerta `auditoria` en rojo por dependencias ([informe](docs/auditoria/2026-12-08-pr/INFORME.md)) |
-| 2026-12-15 | Revisión de los cambios de `AUD-021` a `AUD-024`: *con reservas*. Sin tareas nuevas; amplía `AUD-025`, que sigue abierta ([informe](docs/auditoria/2026-12-15-pr/INFORME.md)) |
+| 2026-12-15 | Revisión de los cambios de `AUD-021` a `AUD-024`: *con reservas*. Sin tareas nuevas; amplía `AUD-025`, cerrada ese mismo día ([informe](docs/auditoria/2026-12-15-pr/INFORME.md)) |
